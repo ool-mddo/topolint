@@ -58,8 +58,8 @@ RSpec.describe 'contract between mddo-topology (layer3) and netomox' do
 
   def firewall_data
     side = { name: 'R1', atypical_interfaces: [{ name: 'fab0', role: 'fabric',
-                                                fabric_options: { member_interfaces: ['ge-0/0/0'] } },
-                                              { name: 'eth0', role: 'control' }] }
+                                                 fabric_options: { member_interfaces: ['ge-0/0/0'] } },
+                                               { name: 'eth0', role: 'control' }] }
     rules = %w[permit deny reject].map do |action|
       { name: action, action: action, application: ['any'], source_address: ['any'], destination_address: ['any'] }
     end
@@ -121,7 +121,8 @@ RSpec.describe 'contract between mddo-topology (layer3) and netomox' do
   it 'accepts default values which netomox topology classes fill in' do
     firewall = { 'zones' => [{}], 'policies' => [{ 'rules' => [{ 'action' => 'deny' }] }] }
     node = { 'node-id' => 'R1',
-             'mddo-topology:l3-node-attributes' => { 'prefix' => [{}], 'static-route' => [{ 'next-hop' => 'discard' }], 'firewall' => firewall },
+             'mddo-topology:l3-node-attributes' => { 'prefix' => [{}], 'static-route' => [{ 'next-hop' => 'discard' }],
+                                                     'firewall' => firewall },
              'ietf-network-topology:termination-point' => [
                { 'tp-id' => 'p1', 'mddo-topology:l3-termination-point-attributes' => { 'fhrp' => [{}] } }
              ] }

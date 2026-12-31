@@ -9,8 +9,8 @@ RSpec.describe Topolint::Validator do
   end
   let(:data) { { 'ietf-network:networks' => { 'network' => [network] } } }
 
-  def messages(input, **options)
-    validator.validate(input, **options).messages.map { |m| "#{m.path} #{m.message}" }.join("\n")
+  def messages(input, **)
+    validator.validate(input, **).messages.map { |m| "#{m.path} #{m.message}" }.join("\n")
   end
 
   it 'accepts valid data' do
@@ -32,6 +32,29 @@ RSpec.describe Topolint::Validator do
   it 'reports a value out of the type' do
     node['mddo-topology:l3-node-attributes']['node-type'] = 'router'
     expect(messages(data)).to include('l3-node-attributes/node-type', 'Invalid union value "router"')
+  end
+
+  context 'when yanglint does not finish' do
+    # @return [Float] seconds until the validator gives up
+    def time_to_give_up(script)
+      Dir.mktmpdir do |dir|
+        command = File.join(dir, 'slow')
+        File.write(command, "#!/bin/sh\n#{script}\n", perm: 0o755)
+        slow = described_class.new(yanglint: command, timeout: 0.3)
+        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        expect { slow.validate({ 'ietf-network:networks' => {} }) }
+          .to raise_error(Topolint::ExecutionError, /did not finish/)
+        Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+      end
+    end
+
+    it 'gives up and kills the command' do
+      expect(time_to_give_up('sleep 10')).to be < 5
+    end
+
+    it 'gives up even if only a child process remains' do
+      expect(time_to_give_up("sleep 10 &\nexit 1")).to be < 5
+    end
   end
 
   it 'reports the path of an error whose message contains patterns' do

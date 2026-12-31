@@ -1,0 +1,30 @@
+name: build and push rubygem package
+
+# publish when the version is changed on main
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "lib/topolint/version.rb"
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yaml
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      # same as netomox
+      - name: Build and publish gem
+        uses: jstastny/publish-gem-to-github@master
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          owner: ${{ github.repository_owner }}

@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 module Topolint
+  # a network which is specified to validate is not found in the data
+  class NetworkNotFound < ArgumentError; end
+
   # Conversion of raw topology data before validation
   module Preprocessor
     NETWORKS_KEY = 'ietf-network:networks'
@@ -26,7 +29,7 @@ module Topolint
 
       selected = list.select { |nw| names.include?(nw['network-id']) }
       missing = names - selected.map { |nw| nw['network-id'] }
-      raise ArgumentError, "network not found: #{missing.join(', ')}" unless missing.empty?
+      raise NetworkNotFound, "network not found: #{missing.join(', ')}" unless missing.empty?
 
       data.merge(NETWORKS_KEY => networks.merge('network' => selected))
     end

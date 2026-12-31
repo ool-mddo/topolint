@@ -1,7 +1,7 @@
 ---
 topic: schema-validation
 type: plan
-status: approved
+status: in-progress
 related:
   - work/plans/topology_schema_validation.md
   - work/todo/schema_followups.md
@@ -9,7 +9,7 @@ related:
 
 # netomox-exp への組み込み計画(P3 / P4)
 
-状態: 承認済み(10章)。実装は未着手。コードは未変更。最終更新: 2026-12-31。
+状態: 手順0〜4を実装してコミットした(未 push、未リリース)。手順5は設定の変更まで。再開するときは7章の後の「進捗」と「再開の手順」を読む。最終更新: 2026-12-31。
 
 ## 1. 範囲
 
@@ -89,13 +89,13 @@ related:
 # topolint で
 gem build topolint.gemspec
 # netomox-exp で
-gem unpack /path/to/topolint-0.1.0.gem --target local_gems
-gem specification /path/to/topolint-0.1.0.gem --ruby > local_gems/topolint-0.1.0/topolint.gemspec
+gem unpack /path/to/topolint-0.1.1.gem --target local_gems
+gem specification /path/to/topolint-0.1.1.gem --ruby > local_gems/topolint-0.1.1/topolint.gemspec
 ```
 
 ```ruby
 # netomox-exp の Gemfile
-gem 'topolint', path: 'local_gems/topolint-0.1.0'
+gem 'topolint', path: 'local_gems/topolint-0.1.1'
 ```
 
 - この手順で `bundle install --local` が通り、`topolint` が YANG を読んで検証できることを、scratchpad で確認した(netomox-exp 本体と Docker では未確認)。
@@ -138,7 +138,7 @@ gem 'topolint', path: 'local_gems/topolint-0.1.0'
 
 | # | 内容 | 完了条件 |
 |---|---|---|
-| 0 | topolint の v0.1.0 をローカルで用意(タイムアウト、LICENSE、`gem build`) | gem に YANG が含まれ、展開して `bundle install --local` が通る |
+| 0 | topolint の v0.1.1 をローカルで用意(タイムアウト、LICENSE、`gem build`) | gem に YANG が含まれ、展開して `bundle install --local` が通る |
 | 1 | netomox-exp に依存を追加(Gemfile、Dockerfile、CI)。動作は変えない | 既存の spec が通り、イメージ内で `topolint` が動く |
 | 2 | イメージ内(yanglint 3.12.2)で実行時間と並列実行を計測 | 許容できることを確認し、記録する |
 | 3 | `GET verify_schema` | 正常、違反、404、503 の spec が通る |
@@ -148,6 +148,38 @@ gem 'topolint', path: 'local_gems/topolint-0.1.0'
 | 7 | topolint を `ool-mddo/topolint` に push して gem を公開し、netomox-exp の参照を切り替える(`local_gems/` は削除)。実施時期は別に指示 | netomox-exp の CI とイメージのビルドが通る |
 
 切り戻し: 4以降は `NETOMOX_EXP_SCHEMA_CHECK=off`。3は mount を外す。
+
+### 進捗(2026-12-31)
+
+作業ブランチは netomox-exp が `v1.23.0-dev`、playground が `netomox-exp-schema-check`。
+
+- 手順0: タイムアウト(60秒)と MIT の LICENSE を追加。gem は 0.1.1。
+- 手順1、3、4: 実装済み。CI の workflow は未実行(topolint の公開までは失敗する)。
+- 手順2: コンテナ(yanglint 3.12.2、8 CPU)で `mddo-*` の `original_asis` を検査した時間。1回は中央値 0.02〜0.06秒、10並列は全体で 0.1〜0.3秒。
+- 手順5: compose の環境変数と `.env` を変更した。全体を起動した確認(生成、名前空間変換、policy 投入)は未実施。
+- 本番の `Dockerfile` のビルドは未確認(GitHub Packages の認証が必要)。確認には `v1.22.0` のイメージに変更を重ねた仮のイメージを使った。
+
+- topolint の GitHub Actions(`test.yaml`、`packages.yaml`)を追加した。公開は netomox と同じ action を使い、`main` で `version.rb` が変わったときだけ動く。GitHub 上では未実行。
+
+### 再開の手順
+
+| リポジトリ | ブランチ | 状態 |
+|---|---|---|
+| topolint(このリポジトリ) | `v0.1.0-dev` | remote なし |
+| `../playground/repos/netomox-exp` | `v1.23.0-dev` | 未 push(公開版の topolint に切り替えるまで push しない) |
+| `../playground` | `netomox-exp-schema-check` | 未 push。compose と `.env` だけを変更。netomox-exp のサブモジュールの参照は更新していない |
+
+次にやること(どれも指示を受けてから):
+
+1. 手順5の残り: playground を起動して、生成、名前空間変換、policy 投入を確認する(データのボリュームが書き換わる)。
+2. 手順6: `warn` で運用し、出たエラーを TODO と照合する。
+3. 手順7: `ool-mddo/topolint` を作って push し、`main` にマージして gem を公開する。パッケージを public にし、netomox-exp の CI に読み取りを許可して、`local_gems/` の参照を切り替える。
+
+手元の環境:
+
+- テストには `yanglint` が必要(`libyang3-tools`)。PATH にない場合は `TOPOLINT_YANGLINT` で指定する。
+- netomox-exp の `local_gems/` は git 管理外。ない場合は netomox-exp の `docs/api/verification.md` の手順で作り直す。テストは `BUNDLE_WITH=test bundle exec rspec`。
+- 認証情報なしで netomox-exp のイメージを試す場合は、`ghcr.io/ool-mddo/netomox-exp:v1.22.0` を元に、`lib/` を消してから作業ツリーをコピーし、`libyang3-tools` を入れて `bundle install --local` する(`Gemfile.lock` は元のイメージのものを残す)。手元の `v1.23.0-dev` タグはこの方法で作った仮のイメージで、本番の `Dockerfile` で作ったものではない。
 
 ## 8. テスト
 

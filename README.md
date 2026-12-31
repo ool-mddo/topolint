@@ -23,7 +23,7 @@ exe/topolint -n layer1 -n layer2 -n layer3 topology.json    # 指定したネッ
 exe/topolint --yang my-extension.yang --format json topology.json
 ```
 
-終了コード: `0` 問題なし / `1` スキーマ違反 / `2` 検証できない(ファイルやスキーマの誤りなど)。
+終了コード: `0` 問題なし / `1` スキーマ違反 / `2` 検証できない(ファイルやスキーマの誤り、yanglint が60秒以内に終わらないなど)。
 
 同じ値が重複する配列(`flag` など)のエラーは、yanglint の出力の制約で、パスに node 名などが含まれない。
 
@@ -41,7 +41,7 @@ docker run --rm -v "$PWD":/topolint:ro -v /path/to/topology.json:/data/topology.
   topolint-dev exe/topolint --network layer3 /data/topology.json
 ```
 
-netomox-exp の API 経由の検証と、データ処理内の自動チェックは未実装。
+netomox-exp の API 経由の検証と、保存時の自動チェックは実装中([計画](docs/work/plans/netomox_exp_integration.md)。未リリース)。
 
 ## テスト
 
@@ -50,6 +50,7 @@ netomox を `../netomox` に置いて実行する(場所は `NETOMOX_PATH` で�
 ```bash
 bundle install
 bundle exec rake spec    # spec/ (単体) と contract/ (netomox との契約テスト)
+bundle exec rake rubocop
 ```
 
 netomox-exp と同じベースイメージで実行する場合:
@@ -60,10 +61,21 @@ docker run --rm -v "$PWD":/topolint -v "$PWD/../netomox":/netomox:ro -e NETOMOX_
   sh -c 'git config --global --add safe.directory /netomox && bundle install && bundle exec rake spec'
 ```
 
+## CI とリリース
+
+GitHub Actions で次を実行する(`.github/workflows/`)。
+
+- `test.yaml`: push と pull request で、rspec(契約テストを含む)と RuboCop。netomox は固定したタグを checkout する。
+- `packages.yaml`: `main` で `lib/topolint/version.rb` が変わると、テストの後に gem を作り、GitHub Packages(`ool-mddo`)に登録する。
+
 ## 開発
 
 - `main` への直接の実装はせず、作業ブランチ(例: `v0.1.0-dev`)で作業する。ブランチ名にスラッシュは使わない。
 - 文書の置き方と書式は [docs/README.md](docs/README.md)。
+
+## ライセンス
+
+[MIT](LICENSE)
 
 ## 文書
 

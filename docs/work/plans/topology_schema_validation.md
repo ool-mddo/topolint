@@ -9,7 +9,7 @@ related:
 
 # topolint 計画: トポロジデータのYANGスキーマ検証
 
-状態: P1 と P2(全層のスキーマ)は実装済み。実データに残るエラーは5章と8章を参照。次は P3。最終更新: 2026-12-31。ツール名は `topolint`。
+状態: P1 と P2(全層のスキーマ)は実装済み。実データに残るエラーは5章と8章を参照。P3 / P4 は [netomox_exp_integration](netomox_exp_integration.md)(実装中)。最終更新: 2026-12-31。ツール名は `topolint`。
 
 ## 1. 目的
 

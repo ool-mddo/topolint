@@ -27,11 +27,16 @@ module Topolint
       (?:\s*\((?<path>/[\w.-]+:.*?)\))?
       (?:\s*\(line\ \d+\))?\s*\z}mx
 
+    DEFAULT_TIMEOUT = 60 # seconds
+
     # @param [Array<String>] extra_modules YANG files of user extensions
     # @param [String] yanglint Path of the yanglint command
-    def initialize(extra_modules: [], yanglint: ENV.fetch('TOPOLINT_YANGLINT', 'yanglint'))
+    # @param [Numeric] timeout Seconds to wait for yanglint
+    def initialize(extra_modules: [], yanglint: ENV.fetch('TOPOLINT_YANGLINT', 'yanglint'),
+                   timeout: DEFAULT_TIMEOUT)
       @extra_modules = extra_modules.map { |f| File.expand_path(f) }
       @yanglint = yanglint
+      @timeout = timeout
       reject_shadowing_modules
     end
 
@@ -77,7 +82,7 @@ module Topolint
       Tempfile.create(['topolint', '.json'], encoding: Encoding::UTF_8) do |file|
         file.write(JSON.generate(data))
         file.close
-        _, stderr, status = Open3.capture3(*command(file.path), binmode: true)
+        stderr, status = execute(command(file.path))
         # do not depend on the locale
         parse(stderr.force_encoding(Encoding::UTF_8).scrub, status)
       end
@@ -85,6 +90,42 @@ module Topolint
       raise ExecutionError, "cannot execute yanglint: #{e.message}"
     rescue JSON::JSONError, EncodingError => e
       raise ExecutionError, "cannot write data as JSON: #{e.message}"
+    end
+
+    # @return [Array(String, Process::Status)] stderr and status of the command
+    def execute(command)
+      # in its own process group, to kill also its child processes
+      Open3.popen3(*command, pgroup: true) do |stdin, stdout, stderr, wait_thread|
+        stdin.close
+        readers = [stdout, stderr].map { |io| Thread.new { io.binmode.read } }
+        finished = false
+        begin
+          # a child process may keep the pipes open after the command exits
+          finished = join_all([wait_thread, *readers], @timeout)
+          raise ExecutionError, "yanglint did not finish in #{@timeout} seconds" unless finished
+
+          [readers.last.value, wait_thread.value]
+        ensure
+          # also when interrupted from outside (e.g. Timeout.timeout)
+          stop(wait_thread.pid, readers) unless finished
+        end
+      end
+    end
+
+    # @return [Boolean] true if all threads finished within the timeout (in total)
+    def join_all(threads, timeout)
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+      threads.all? { |t| t.join([deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), 0].max) }
+    end
+
+    def stop(pid, readers)
+      begin
+        Process.kill('KILL', -pid)
+      rescue Errno::ESRCH
+        # no process in the group
+      end
+      # stop readers before the pipes are closed
+      readers.each { |t| t.join(1) || t.kill.join }
     end
 
     def command(path)

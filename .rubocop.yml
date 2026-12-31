@@ -1,0 +1,36 @@
+plugins:
+  - rubocop-rake
+
+AllCops:
+  NewCops: enable
+  TargetRubyVersion: 3.4
+  Exclude:
+    - 'vendor/**/*'
+    # checked out by CI for contract tests
+    - 'netomox/**/*'
+
+Layout/LineLength:
+  Max: 120
+
+# specs and contract tests are naturally long blocks, and have tables of expected data
+Metrics/BlockLength:
+  Exclude:
+    - 'spec/**/*'
+    - 'contract/**/*'
+
+Metrics/MethodLength:
+  Max: 25
+  Exclude:
+    - 'contract/**/*'
+
+Metrics/AbcSize:
+  Exclude:
+    - 'contract/**/*'
+
+Metrics/ClassLength:
+  Max: 120
+
+# helpers of constraint specs return a validity, but they are named after what they build
+Naming/PredicateMethod:
+  Exclude:
+    - 'spec/**/*'
