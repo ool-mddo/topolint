@@ -1,0 +1,79 @@
+submodule mddo-topology-l3 {
+  yang-version 1.1;
+  belongs-to mddo-topology { prefix mddo; }
+
+  import ietf-network { prefix nw; }
+  import ietf-network-topology { prefix nt; }
+  import ietf-inet-types { prefix inet; }
+
+  description
+    "Basic layer3 attributes. 'firewall' (node) and 'fhrp' (termination-point) are not defined yet.";
+
+  revision 2026-12-31;
+
+  augment "/nw:networks/nw:network/nw:network-types" {
+    container l3-network { presence "mddo layer3 network"; }
+  }
+
+  augment "/nw:networks/nw:network" {
+    when "nw:network-types/mddo:l3-network";
+    container l3-network-attributes {
+      leaf name { type string; }
+      leaf-list flag { type string; }
+    }
+  }
+
+  augment "/nw:networks/nw:network/nw:node" {
+    when "../nw:network-types/mddo:l3-network";
+    container l3-node-attributes {
+      leaf node-type {
+        type union {
+          type enumeration {
+            enum node;
+            enum segment;
+            enum endpoint;
+          }
+          type string { length "0"; } // netomox default value
+        }
+      }
+      list prefix {
+        key "prefix";
+        leaf prefix { type ip-with-length; }
+        leaf metric { type uint32; }
+        leaf-list flag { type string; }
+      }
+      list static-route {
+        key "prefix next-hop interface";
+        leaf prefix { type ip-with-length; }
+        leaf next-hop {
+          type union {
+            type inet:ip-address;
+            type enumeration { enum discard; }
+            type string { length "0"; }
+          }
+        }
+        leaf interface { type string; }
+        leaf metric { type uint32; }
+        leaf preference { type uint32; }
+        leaf description { type string; }
+      }
+      leaf-list flag { type string; }
+    }
+  }
+
+  augment "/nw:networks/nw:network/nw:node/nt:termination-point" {
+    when "../../nw:network-types/mddo:l3-network";
+    container l3-termination-point-attributes {
+      leaf description { type string; }
+      leaf-list ip-address { type ip-with-length; }
+      leaf-list flag { type string; }
+    }
+  }
+
+  augment "/nw:networks/nw:network/nt:link" {
+    when "../nw:network-types/mddo:l3-network";
+    container l3-link-attributes {
+      description "No attributes.";
+    }
+  }
+}

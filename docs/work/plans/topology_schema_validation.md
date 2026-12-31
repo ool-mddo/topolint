@@ -1,14 +1,14 @@
 ---
 topic: schema-validation
 type: plan
-status: draft
+status: in-progress
 related:
   - work/todo/schema_followups.md
 ---
 
 # topolint 計画: トポロジデータのYANGスキーマ検証
 
-状態: 検討中(実装は未着手)。最終更新: 2026-12-31。ツール名は `topolint`。
+状態: P1 を実装中。最終更新: 2026-12-31。ツール名は `topolint`。
 
 ## 1. 目的
 
@@ -54,7 +54,7 @@ YANGを正本にするのは、`firewall-policy-parser` や `model-conductor` �
 - pyang 2.7.1 は多段 augment を統合して表示できるが、JSONデータは検証できない。DSDL経路は YANG 1.1 非対応で、`ietf-network` を含むと失敗する。`-f jtox` は試作モジュールで120秒以内に終了しなかった(原因は未調査)。
 - yanglint は、型違い・未定義キー・必須欠落・`when` 違反を検出でき、複数件を報告した。
 - RFC 8345 の参照は `require-instance false`。存在しない termination-point を指しても標準では通る。`deviation` で厳格化できる(yanglint で確認、yangson では未確認)。
-- netomox-exp のベースイメージ(Debian trixie)では `libyang3-tools` 3.12.2 が apt の候補にある。試作で使ったのは 3.13.6。3.12.2 での動作は未確認。
+- netomox-exp のベースイメージ(Debian trixie)では `libyang3-tools` 3.12.2 が apt の候補にある。試作で使ったのは 3.13.6。3.12.2 でも P1 のテストは通る。
 - 必要な標準モジュールは `ietf-network`、`ietf-network-topology`、`ietf-inet-types`。mddo のデータは RFC の L2/L3 topology モジュールを使っていない。
 
 ### 3.2 実データ
@@ -135,6 +135,15 @@ topolint/
 
 node直下の `flag` の修正(6章)は、P1 と並行して進められる。修正前のデータは、この項目がエラーになる。
 
+### P1 の状況(2026-12-31)
+
+- 実装: `yang/`、`lib/`、`exe/topolint`、`spec/`、`contract/`。
+- `yanglint` 3.12.2(netomox-exp と同じベースイメージ)と 3.13.6 でテストが通る。
+- 実データ(`mddo-fw` / `mddo-bgp` / `mddo-ospf` / `mddo-mregnw` の layer3 のみ):
+  - `mddo-bgp`、`mddo-ospf`、`mddo-mregnw`: エラーなし
+  - `mddo-fw`: `firewall` / `fhrp`(P2)と node直下の `flag`(6章)だけがエラー
+- `static-route` のリストキーは `prefix next-hop interface`。
+
 ## 6. node直下の `flag` の修正(D7)
 
 使っている箇所:
@@ -152,9 +161,11 @@ node直下の `flag` の修正(6章)は、P1 と並行して進められる。�
 ## 8. 未決定・未確認
 
 - node直下の `flag` を OSPF 層の node にコピーしている分の移動先(`ospf-area-node-attributes` が候補)
+- netomox-exp が IP のない static route の next hop に入れる `AUTO/NONE(-1l)` を、YANG で許容するか生成側で直すか(現状はエラー)
+- 同じ node の複数の termination-point が同じサブネットにあると `prefix` が重複しうる(netomox-exp のコードを読んだ判断で、実データでは未確認)。生成側で重複を除くか、YANG のキーを見直すか(現状はエラー)
+- YANG に `mandatory` がない(リストキー以外は省略できる)。必須にする項目があるか
 - netomox-exp の `yang/` を `topolint` へ移すか、重複を残すか
 - 参照整合性を `deviation` で厳格化するか、既存の verify に任せるだけにするか(現状の案は後者)
-- netomox-exp のイメージに入る `libyang3-tools` の版での動作確認
 - layer3 以外の層の実データ検証
 
 ## 参考

@@ -5,7 +5,7 @@
 **topolint** は、ool-mddo のトポロジデータ(RFC 8345 を拡張した JSON)を YANG スキーマで検証するツール。
 YANG モデル、検証ライブラリと CLI、netomox との契約テストをこのリポジトリで持つ。
 
-現状は設計段階で、実装はまだない。設計・決定事項・進め方は
+現状は P1(layer3 の基本属性と `networks-attributes`)を実装中。設計・決定事項・進め方は
 [docs/work/plans/topology_schema_validation.md](docs/work/plans/topology_schema_validation.md) を参照。
 
 ## 守ること(決定事項の要点)
@@ -20,9 +20,20 @@ YANG モデル、検証ライブラリと CLI、netomox との契約テストを
 - netomox と netomox-exp の既存インタフェースは変えない。netomox 本体に実行時の依存を足さない。
 - 役割分担: YANG は構造と型、netomox / netomox-exp の verify は参照と意味の検査。
 
+## コマンド
+
+```bash
+bundle exec rake spec              # 単体テスト (spec/) と契約テスト (contract/)
+exe/topolint --network layer3 topology.json
+```
+
+`yanglint` が PATH にない場合は `TOPOLINT_YANGLINT` で指定する。Dockerfile は netomox-exp と同じベースイメージ。
+
 ## YANG ツールの注意
 
 - pyang は JSON データを検証できない。DSDL 経路は YANG 1.1 非対応。`-f jtox` は試作で終了しなかった。
+- IP アドレス/プレフィックス長に `inet:ip-prefix` を使わない(正規化でホスト部が落ち、別の値が重複扱いになる)。
+- `yanglint` のエラーは複数行になることがある(union 型など)。
 - RFC 8345 の参照は `require-instance false` なので、存在しない参照先も標準では通る。
 - 空のときに `to_data` が出力しないキーがある(例: `firewall`)。契約テストの fixture は全属性を埋める。
 

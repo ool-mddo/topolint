@@ -2,19 +2,61 @@
 
 [ool-mddo](https://github.com/ool-mddo) のトポロジデータ(RFC 8345 を拡張した JSON)を、YANG スキーマで検証するツール。
 
-**状態: 設計中。YANG モデルとツールはまだ実装していない。**
+**状態: 開発中。layer3 の基本属性と `networks-attributes` だけを検証できる(P1)。** `firewall` / `fhrp` とほかの層は未定義。
 
-## このリポジトリが持つもの(予定)
+## このリポジトリが持つもの
 
 - **YANG モデル** `mddo-topology`: トポロジ JSON の形式の正本
-- **検証ライブラリと CLI**: libyang の `yanglint` を使う
+- **検証ライブラリと CLI** (Ruby): libyang の `yanglint` を使う
 - **契約テスト**: YANG と [netomox](https://github.com/ool-mddo/netomox) の実装が一致していることを確かめる
 
-## 使い方の想定
+## 必要なもの
 
-- CLI 単体で JSON ファイルを検証する
-- netomox-exp の API 経由で検証する
-- netomox-exp のトポロジデータ処理の中で自動チェックする
+- Ruby 3.4 以上と json gem 2.13 以上(Ruby 3.4 に同梱の版は古いので `gem install json`)
+- `yanglint`(Debian / Ubuntu の `libyang3-tools`)。パスは環境変数 `TOPOLINT_YANGLINT` で指定できる
+
+## 使い方
+
+```bash
+exe/topolint topology.json
+exe/topolint --network layer3 topology.json    # 指定したネットワークだけを検証(複数指定可)
+exe/topolint --yang my-extension.yang --format json topology.json
+```
+
+終了コード: `0` 問題なし / `1` スキーマ違反 / `2` 検証できない(ファイルやスキーマの誤りなど)。
+
+同じ値が重複する配列(`flag` など)のエラーは、yanglint の出力の制約で、パスに node 名などが含まれない。
+
+`--yang` で指定するファイルと同じディレクトリに、同梱モジュールと同じ名前のファイルは置けない。
+
+`_diff_state_` は検証前に取り除く。netomox で読み込んで再出力する前の JSON を渡すこと。
+
+手元に `yanglint` がない場合は、Docker で実行できる。
+
+```bash
+docker build -t topolint-dev .
+docker run --rm -v "$PWD":/topolint:ro -v /path/to/topology.json:/data/topology.json:ro \
+  topolint-dev exe/topolint --network layer3 /data/topology.json
+```
+
+netomox-exp の API 経由の検証と、データ処理内の自動チェックは未実装。
+
+## テスト
+
+netomox を `../netomox` に置いて実行する(場所は `NETOMOX_PATH` で変更できる)。
+
+```bash
+bundle install
+bundle exec rake spec    # spec/ (単体) と contract/ (netomox との契約テスト)
+```
+
+netomox-exp と同じベースイメージで実行する場合:
+
+```bash
+docker build -t topolint-dev .
+docker run --rm -v "$PWD":/topolint -v "$PWD/../netomox":/netomox:ro -e NETOMOX_PATH=/netomox topolint-dev \
+  sh -c 'git config --global --add safe.directory /netomox && bundle install && bundle exec rake spec'
+```
 
 ## 開発
 
