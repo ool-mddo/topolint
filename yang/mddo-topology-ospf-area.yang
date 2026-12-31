@@ -1,0 +1,109 @@
+submodule mddo-topology-ospf-area {
+  yang-version 1.1;
+  belongs-to mddo-topology { prefix mddo; }
+
+  import ietf-network { prefix nw; }
+  import ietf-network-topology { prefix nt; }
+  import ietf-inet-types { prefix inet; }
+
+  description "OSPF area attributes. \"\" and -1 are netomox default values.";
+
+  revision 2026-12-31;
+
+  augment "/nw:networks/nw:network/nw:network-types" {
+    container ospf-area-network { presence "mddo ospf area network"; }
+  }
+
+  augment "/nw:networks/nw:network" {
+    when "nw:network-types/mddo:ospf-area-network";
+    container ospf-area-network-attributes {
+      leaf name { type string; }
+      leaf identifier { type ospf-dotted-quad; description "OSPF area id"; }
+      leaf-list flag { type string; }
+    }
+  }
+
+  typedef ospf-dotted-quad {
+    type union {
+      type inet:ipv4-address-no-zone;
+      type string { length "0"; }
+    }
+  }
+
+  augment "/nw:networks/nw:network/nw:node" {
+    when "../nw:network-types/mddo:ospf-area-network";
+    container ospf-area-node-attributes {
+      leaf node-type {
+        type union {
+          type enumeration { enum ospf_proc; enum segment; }
+          type string { length "0"; }
+        }
+      }
+      leaf router-id { type ospf-dotted-quad; }
+      leaf process-id {
+        // "default" or a process number (a process name on some platforms)
+        type union { type uint32; type string; }
+      }
+      leaf log-adjacency-change { type boolean; }
+      list redistribute {
+        key "protocol";
+        leaf protocol { type string; }
+        leaf metric-type { type uint8 { range "1..2"; } }
+      }
+      leaf router-id-source {
+        // "static" / "auto": netomox DSL, "dynamic": netomox default value
+        type union {
+          type enumeration { enum static; enum auto; enum dynamic; }
+          type string { length "0"; }
+        }
+      }
+      leaf-list flag { type string; }
+    }
+  }
+
+  augment "/nw:networks/nw:network/nw:node/nt:termination-point" {
+    when "../../nw:network-types/mddo:ospf-area-network";
+    container ospf-area-termination-point-attributes {
+      leaf network-type {
+        // Batfish OspfNetworkType
+        type union {
+          type enumeration {
+            enum POINT_TO_POINT;
+            enum BROADCAST;
+            enum NON_BROADCAST_MULTI_ACCESS;
+            enum POINT_TO_MULTIPOINT;
+          }
+          type string { length "0"; }
+        }
+      }
+      leaf priority { type uint8; }
+      leaf metric { type uint32; }
+      leaf passive { type boolean; }
+      container timer {
+        leaf hello-interval { type uint32; }
+        leaf dead-interval { type uint32; }
+        leaf retransmission-interval { type uint32; }
+      }
+      list neighbor {
+        key "router-id ip-address";
+        leaf router-id { type ospf-dotted-quad; }
+        // NOTE: netomox-exp writes the address with prefix length
+        leaf ip-address { type ip-with-length; }
+      }
+      leaf area {
+        type union {
+          type uint32;
+          type int32 { range "-1"; } // netomox default value
+        }
+      }
+      leaf-list flag { type string; }
+    }
+  }
+
+  augment "/nw:networks/nw:network/nt:link" {
+    when "../nw:network-types/mddo:ospf-area-network";
+    container ospf-area-link-attributes {
+      description "No attributes.";
+    }
+  }
+}

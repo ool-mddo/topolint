@@ -1,0 +1,9 @@
+module my-extension {
+  yang-version 1.1;
+  namespace "urn:topolint:test:my-extension";
+  prefix my;
+  import ietf-network { prefix nw; }
+  augment "/nw:networks/nw:network/nw:node" {
+    leaf memo { type string; }
+  }
+}

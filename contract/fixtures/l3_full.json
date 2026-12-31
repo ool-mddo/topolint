@@ -1,0 +1,204 @@
+{
+  "ietf-network:networks": {
+    "mddo-topology:networks-attributes": {
+      "flag": [
+        "key=value"
+      ]
+    },
+    "network": [
+      {
+        "network-id": "layer2",
+        "network-types": {},
+        "node": [],
+        "ietf-network-topology:link": []
+      },
+      {
+        "network-id": "layer3",
+        "network-types": {
+          "mddo-topology:l3-network": {}
+        },
+        "supporting-network": [
+          {
+            "network-ref": "layer2"
+          }
+        ],
+        "mddo-topology:l3-network-attributes": {
+          "name": "mddo layer3 network",
+          "flag": [
+            "f1"
+          ]
+        },
+        "node": [
+          {
+            "node-id": "R1",
+            "mddo-topology:l3-node-attributes": {
+              "node-type": "node",
+              "prefix": [
+                {
+                  "prefix": "10.0.0.1/24",
+                  "metric": 10,
+                  "flag": [
+                    "connected"
+                  ]
+                }
+              ],
+              "static-route": [
+                {
+                  "prefix": "0.0.0.0/0",
+                  "next-hop": "10.0.0.254",
+                  "interface": "dynamic",
+                  "metric": 10,
+                  "preference": 1,
+                  "description": "default route"
+                },
+                {
+                  "prefix": "192.168.0.0/16",
+                  "next-hop": "discard",
+                  "interface": "",
+                  "metric": 10,
+                  "preference": 1,
+                  "description": ""
+                }
+              ],
+              "flag": [
+                "f2"
+              ],
+              "firewall": {
+                "node": "R1",
+                "pair": {
+                  "primary": {
+                    "name": "R1",
+                    "atypical_interfaces": [
+                      {
+                        "name": "fab0",
+                        "role": "fabric",
+                        "fabric_options": {
+                          "member_interfaces": [
+                            "ge-0/0/0"
+                          ]
+                        }
+                      },
+                      {
+                        "name": "eth0",
+                        "role": "control"
+                      }
+                    ]
+                  },
+                  "secondary": {
+                    "name": "R2",
+                    "atypical_interfaces": [
+                      {
+                        "name": "fab0",
+                        "role": "fabric",
+                        "fabric_options": {
+                          "member_interfaces": [
+                            "ge-0/0/0"
+                          ]
+                        }
+                      },
+                      {
+                        "name": "eth0",
+                        "role": "control"
+                      }
+                    ]
+                  }
+                },
+                "zones": [
+                  {
+                    "name": "LAN",
+                    "interfaces": [
+                      "ge-0/0/0.0"
+                    ]
+                  }
+                ],
+                "policies": [
+                  {
+                    "from_zone": "LAN",
+                    "to_zone": "WAN",
+                    "rules": [
+                      {
+                        "name": "r1",
+                        "action": "permit",
+                        "application": [
+                          "any"
+                        ],
+                        "source_address": [
+                          "any"
+                        ],
+                        "destination_address": [
+                          "any"
+                        ]
+                      },
+                      {
+                        "name": "r2",
+                        "action": "deny",
+                        "application": [],
+                        "source_address": [],
+                        "destination_address": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            "ietf-network-topology:termination-point": [
+              {
+                "tp-id": "ge-0/0/0.0",
+                "mddo-topology:l3-termination-point-attributes": {
+                  "description": "to R2",
+                  "ip-address": [
+                    "10.0.0.1/24",
+                    "2001:db8::1/64"
+                  ],
+                  "flag": [
+                    "f3"
+                  ],
+                  "fhrp": [
+                    {
+                      "protocol": "vrrp",
+                      "group-id": 1,
+                      "virtual-address": [
+                        "10.0.0.254"
+                      ],
+                      "priority": 150,
+                      "preempt": true,
+                      "source-address": "10.0.0.1/24",
+                      "active": true
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "node-id": "Seg_10.0.0.0/24",
+            "mddo-topology:l3-node-attributes": {
+              "node-type": "segment",
+              "prefix": [],
+              "static-route": [],
+              "flag": []
+            },
+            "ietf-network-topology:termination-point": [
+              {
+                "tp-id": "R1_ge-0/0/0.0"
+              }
+            ]
+          }
+        ],
+        "ietf-network-topology:link": [
+          {
+            "link-id": "R1,ge-0/0/0.0,Seg_10.0.0.0/24,R1_ge-0/0/0.0",
+            "source": {
+              "source-node": "R1",
+              "source-tp": "ge-0/0/0.0"
+            },
+            "destination": {
+              "dest-node": "Seg_10.0.0.0/24",
+              "dest-tp": "R1_ge-0/0/0.0"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

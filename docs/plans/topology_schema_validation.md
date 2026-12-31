@@ -1,14 +1,15 @@
 ---
 topic: schema-validation
 type: plan
-status: draft
+status: in-progress
 related:
-  - work/todo/schema_followups.md
+  - plans/netomox_exp_integration.md
+  - todo/schema_followups.md
 ---
 
 # topolint 計画: トポロジデータのYANGスキーマ検証
 
-状態: 検討中(実装は未着手)。最終更新: 2026-12-31。ツール名は `topolint`。
+状態: P1 と P2(全層のスキーマ)は実装済み。実データに残るエラーは5章と8章を参照。P3 / P4 は [netomox_exp_integration](netomox_exp_integration.md)(実装と playground での結合確認まで。未リリース)。最終更新: 2026-12-31。ツール名は `topolint`。
 
 ## 1. 目的
 
@@ -31,6 +32,11 @@ ool-mddo/playground で使う、RFC 8345 を拡張したトポロジJSONを、YA
 | D7 | node直下の `flag` | データ側を直す方向で検討する(YANGでは定義しない) |
 | D8 | 個別拡張 | 利用者がYANGファイルを追加指定する |
 | D9 | netomox CIへの契約テスト追加 | 後回し(TODO T1) |
+| D10 | 検査の範囲 | enum、一意性(リストキー)、型、必須など、データスキーマの定義で表せる検査はスキーマで行う。表せない整合性の検査は netomox-exp のデータ整合性チェックで行う |
+| D11 | static route の next hop | IP アドレスか `discard` が必須。`""` と `AUTO/NONE(-1l)` はエラー(D6 の例外) |
+| D12 | firewall ルールの `action` | 必須。`permit` / `deny` / `reject` だけで、`""` は認めない(D6 の例外) |
+| D13 | リストキー | 現状の定義のとおり、重複はエラー(node の `prefix` を含む) |
+| D14 | 保存時の検査 | netomox-exp が保存するトポロジには、自動でスキーマ検査をかける。`*-policy-parser` が送ってマージしたデータも含む |
 
 ### 選ばなかった案
 
@@ -54,7 +60,7 @@ YANGを正本にするのは、`firewall-policy-parser` や `model-conductor` �
 - pyang 2.7.1 は多段 augment を統合して表示できるが、JSONデータは検証できない。DSDL経路は YANG 1.1 非対応で、`ietf-network` を含むと失敗する。`-f jtox` は試作モジュールで120秒以内に終了しなかった(原因は未調査)。
 - yanglint は、型違い・未定義キー・必須欠落・`when` 違反を検出でき、複数件を報告した。
 - RFC 8345 の参照は `require-instance false`。存在しない termination-point を指しても標準では通る。`deviation` で厳格化できる(yanglint で確認、yangson では未確認)。
-- netomox-exp のベースイメージ(Debian trixie)では `libyang3-tools` 3.12.2 が apt の候補にある。試作で使ったのは 3.13.6。3.12.2 での動作は未確認。
+- netomox-exp のベースイメージ(Debian trixie)では `libyang3-tools` 3.12.2 が apt の候補にある。試作で使ったのは 3.13.6。3.12.2 でも P1 のテストは通る。
 - 必要な標準モジュールは `ietf-network`、`ietf-network-topology`、`ietf-inet-types`。mddo のデータは RFC の L2/L3 topology モジュールを使っていない。
 
 ### 3.2 実データ
@@ -66,7 +72,7 @@ YANGを正本にするのは、`firewall-policy-parser` や `model-conductor` �
   - `mddo-ospf`: エラーなし
   - `mddo-fw`: `fhrp` と `firewall` は仮YANGに未定義。node直下の `flag` はプレフィックスがなく、RFC 7951 上の逸脱
   - `mddo-bgp`: エラー668件はすべて `_diff_state_`(network、node、termination-point、link、属性など)。取り除くとエラーなし
-- layer3 以外の層は未検証。
+- この時点では layer3 以外の層は未検証(L1、L2 は P2 で確認した。5章)。
 
 - netomox-exp の `yang/` には、RFC系のYANG(上の3モジュールを含む)と `topol23.jsonschema` / `.jtox` がある。mddo の拡張は定義されていない。
 
@@ -100,8 +106,10 @@ topolint/
 ### 4.3 netomox-exp への組み込み
 
 - 検証APIは新規追加とし、既存のAPIは変更しない。
-- 自動チェックは `POST .../topology` の保存直前(`lib/api/topologies/network/snapshot/topology.rb`)に入れる。
+- 自動チェックは `POST .../topology` の保存直前(`lib/api/topologies/network/snapshot/topology.rb`)に入れる。netomox-exp の `lib/` で `topology.json` を保存するのはここだけで(2026-12-31 に確認)、policy-parser のデータをマージする経路も通る(D14)。
 - イメージに `libyang3-tools` を追加する。
+
+P3 / P4 の詳細は [netomox_exp_integration](netomox_exp_integration.md)。
 
 ### 4.4 スキーマの管理
 
@@ -109,11 +117,17 @@ topolint/
   1. netomox→YANG: 全属性を埋めたDSLの fixture を出力し、厳格検証する
   2. YANG→netomox: YANGに適合するJSONを読み込んで再出力し、消えたキーを検出する
   3. 網羅性: YANGの全ノードと netomox の全キーが fixture に現れることを確認する
-- キー一覧は、YANG側は `pyang -f tree`、netomox側は `to_data` で取れる(L3 nodeで確認)。`firewall` のように空だと出力されないキーがあるため、fixture はすべて埋める。
+- キー一覧は、YANG側は `yanglint -f tree`(`contract/support/yang_tree.rb`)、netomox側は属性クラスの属性表から取る。
+- 層を追加するときは、層の契約テストと、`contract/schema_spec.rb` の対象一覧を追加する。`firewall` のように空だと出力されないキーがあるため、fixture はすべて埋める。
 - **T1までの運用**: 属性を追加するときは、netomox の開発ブランチを指定して契約テストを手動で実行する(リリース後にずれが見つかるのを避ける)。
 - **契約テストの範囲**: 対象は netomox のみ。`firewall-policy-parser` や `model-conductor` が作るJSONは、P4のPOST時チェックで検出する。
 - **依存**: netomox は `topolint` のテスト時だけの依存にする。netomox 本体に実行時依存は足さない。
-- **版管理**: YANGの `revision`、gemの版、対応する netomox の版の対応表を持つ。netomox-exp では `Gemfile.lock` で組を固定する。
+- **版管理**: YANGの `revision`、gemの版、対応する netomox の版の対応表を持つ。netomox-exp では Gemfile で版を固定する(`Gemfile.lock` はイメージに入らない)。
+
+  | gem | YANG の `revision` | netomox |
+  |---|---|---|
+  | 0.1.1(未公開) | 2026-12-31 | v0.15.1 |
+
 - **属性を追加する手順**: YANG → netomox の DSL と Topology → fixture と契約テスト → 両方をリリース → netomox-exp の版を更新。
 - **試験中の属性**: 本体に入る予定なら、最初から `mddo-topology` の開発ブランチに置く。別モジュールにすると、正式化でJSONのプレフィックスが変わる。別モジュールは利用者固有の拡張に限る。
 - **形式の変更**: YANGは現在の netomox の出力形式だけを定義する。旧形式の読み込みは netomox の `convert` に任せ、古いデータは再生成してから検証する。
@@ -121,8 +135,9 @@ topolint/
 ### 4.5 YANGを書くときの注意
 
 - 空の既定値(D6)を許容する。例: `node-type: ""` は素直な enum では落ちる。
-- 複数の形があるリスト(BGPポリシーの条件やアクション)は `choice` で表現できる。キーのないリストや値が重複する leaf-list は `config false` が必要。単独の小さなモデルで確認しただけで、augment 内と実データでは未確認。
-- 型が揺れる値(OSPF area の `identifier` など)は `union` を検討する。
+- 複数の形があるリスト(BGPポリシーの条件やアクション)は `choice` で表現できる。キーのないリストや値が重複する leaf-list は `config false` が必要(BGP の `actions` / `conditions` で使用)。
+- 型が揺れる値は `union` にする(`process-id` など)。OSPF area の `identifier` は現状ドット区切りの文字列だけ(T5)。
+- netomox-exp がプレフィックス長付きで出力するアドレスがある(OSPF の `neighbor` の `ip-address`)。型は実データと生成コードで確認する。
 
 ## 5. 進め方
 
@@ -134,6 +149,33 @@ topolint/
 | P4 | `POST .../topology` の自動チェック | `warn` で動作する |
 
 node直下の `flag` の修正(6章)は、P1 と並行して進められる。修正前のデータは、この項目がエラーになる。
+
+### P1 の状況(2026-12-31)
+
+- 実装: `yang/`、`lib/`、`exe/topolint`、`spec/`、`contract/`。
+- `yanglint` 3.12.2(netomox-exp と同じベースイメージ)と 3.13.6 でテストが通る。
+- 実データ(`mddo-fw` / `mddo-bgp` / `mddo-ospf` / `mddo-mregnw` の layer3 のみ):
+  - `mddo-bgp`、`mddo-ospf`、`mddo-mregnw`: エラーなし
+  - `mddo-fw`: `firewall` / `fhrp`(P2)と node直下の `flag`(6章)だけがエラー
+- `static-route` のリストキーは `prefix next-hop interface`。
+
+### P2 の状況(2026-12-31)
+
+P2 は層ごとに分けて進める。
+
+- [x] layer3 の `firewall` / `fhrp`: 契約テストの除外はなくなった。`mddo-fw` の layer3 は node直下の `flag`(6章)だけがエラー
+- [x] L1、L2: `mddo-fw` / `mddo-bgp` / `mddo-ospf` / `mddo-mregnw` の `original_asis` でエラーなし。`switchport-mode` と `encapsulation` の enum は Batfish の定義を小文字にしたもの(netomox-exp がそのまま出力する)。`os-type` は netomox に定義がないため文字列
+- [x] OSPF area: 実データの OSPF ネットワークはエラーなし。`neighbor` の `ip-address` はプレフィックス長付き。`redistribute` のリストキーは `protocol`(netomox-exp は重複を除かないので、重複するとエラー(8章)。実データでは未発生)。`identifier` はドット区切りの文字列だけ(整数の `0` はエラー)。`process-id` は数値か文字列
+- [x] BGP proc、BGP AS: リストキーは `policy` / `statements` / `prefix-set` / `community-set` が `name`、`prefixes` が `prefix`、`communities` が `community`、`as-path-set` が `group-name`、`as-path` が `name`。`actions` と `conditions` は1キーのオブジェクトの順序付きリストでキーがないため `config false`。実データのエラーは、整数の `statements/name`(`mddo-bgp`)と `null`(`mddo-mregnw`。`mddo-bgp` も再生成した直後は出る)(8章)。BGP の層がある実データは `mddo-bgp` と `mddo-mregnw` だけで(`mddo-ospf` にはない)、どちらもエラーが残る。`default`(policy)と `length`(route-filter)は、欠けると netomox の読み込みが例外になるため必須。route-filter の `prefix`、community の `action` / `name`、`asn` は、欠落を検出するためにスキーマで必須にした(`""` / `-1` は許容)
+
+「全層の契約テストと実データ確認が通る」のうち、実データ確認は `flag`(6章)と8章の BGP の2件が残っている。
+
+`firewall.pair` は netomox が生の Hash のまま保持するため、netomox との契約テストではキー名を検証できない。YANG のキー名の根拠は `playground/docs/firewall_node_attributes.md`(実データとも一致)。
+
+D11〜D13 の補足:
+
+- `prefix` の重複は文字列の完全一致で判定する(実データの `prefix` はすべて network address の形式)。
+- netomox は欠けた `action` を `""` で出力するため、`""` を認めると欠落を検出できない。firewall-policy-parser は `then { permit { ... } }` の形で `action` を出力しないことがあり、その場合はエラーになる。
 
 ## 6. node直下の `flag` の修正(D7)
 
@@ -147,15 +189,16 @@ node直下の `flag` の修正(6章)は、P1 と並行して進められる。�
 
 ## 7. TODO
 
-[schema_followups](../todo/schema_followups.md) に記録する(T1: netomox の CI への契約テスト追加、T2: 空の既定値の見直し、T3: 属性表の一本化)。
+[schema_followups](../todo/schema_followups.md) に記録する(T1: netomox の CI への契約テスト追加、T2: 空の既定値の見直し、T3: 属性表の一本化、T4: netomox の `firewall.pair` 用クラスのキー名、T5: OSPF area の `identifier` の型、T6 以降: 検証で見つかった生成元や周辺ツールの不具合)。
 
 ## 8. 未決定・未確認
 
 - node直下の `flag` を OSPF 層の node にコピーしている分の移動先(`ospf-area-node-attributes` が候補)
+- リストキー以外で必須なのは、firewall ルールの `action`、BGP ポリシーの一部(5章)と `choice`(`actions` / `conditions` / `as-path`)だけ。ほかに必須にする項目があるか
+- `firewall.pair` は片側だけでも通るが、netomox-exp の containerlab 変換は `secondary` を前提にしている(コードを読んだ判断)
 - netomox-exp の `yang/` を `topolint` へ移すか、重複を残すか
 - 参照整合性を `deviation` で厳格化するか、既存の verify に任せるだけにするか(現状の案は後者)
-- netomox-exp のイメージに入る `libyang3-tools` の版での動作確認
-- layer3 以外の層の実データ検証
+- 生成元や周辺ツールで見つかった不具合は [schema_followups](../todo/schema_followups.md) の T6 以降に記録した。整数の `statements/name`、BGP の `null`、policy の投入経路の形式は、生成元を直すか YANG で受け付けるかが未決定(推奨は生成元の修正)
 
 ## 参考
 

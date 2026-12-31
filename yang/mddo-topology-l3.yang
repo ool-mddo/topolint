@@ -1,0 +1,152 @@
+submodule mddo-topology-l3 {
+  yang-version 1.1;
+  belongs-to mddo-topology { prefix mddo; }
+
+  import ietf-network { prefix nw; }
+  import ietf-network-topology { prefix nt; }
+  import ietf-inet-types { prefix inet; }
+
+  description
+    "Layer3 attributes.";
+
+  revision 2026-12-31;
+
+  // NOTE: 'firewall' keys are snake_case (the format of firewall-policy-parser).
+  grouping firewall-cluster-node {
+    leaf name { type string; }
+    list atypical_interfaces {
+      key "name";
+      leaf name { type string; }
+      leaf role {
+        type union {
+          type enumeration { enum fabric; enum control; }
+          type string { length "0"; }
+        }
+      }
+      container fabric_options {
+        when "../role = 'fabric'";
+        leaf-list member_interfaces { type string; }
+      }
+    }
+  }
+
+  grouping firewall {
+    container firewall {
+      leaf node { type string; }
+      container pair {
+        // netomox keeps this subtree as it is (it does not check keys)
+        container primary { uses firewall-cluster-node; }
+        container secondary { uses firewall-cluster-node; }
+      }
+      list zones {
+        key "name";
+        leaf name { type string; }
+        leaf-list interfaces { type string; }
+      }
+      list policies {
+        key "from_zone to_zone";
+        leaf from_zone { type string; }
+        leaf to_zone { type string; }
+        list rules {
+          key "name";
+          ordered-by user;
+          leaf name { type string; }
+          leaf action {
+            // NOTE: "" (netomox default value) is not allowed, netomox fills it if the action is missing
+            type enumeration { enum permit; enum deny; enum reject; }
+            mandatory true;
+          }
+          leaf-list application { type string; }
+          leaf-list source_address { type string; }
+          leaf-list destination_address { type string; }
+        }
+      }
+    }
+  }
+
+  grouping fhrp {
+    list fhrp {
+      key "protocol group-id";
+      leaf protocol {
+        type union {
+          type enumeration { enum vrrp; enum hsrp; }
+          type string { length "0"; }
+        }
+      }
+      leaf group-id { type int32 { range "-1..4095"; } } // -1: netomox default value
+      leaf-list virtual-address { type inet:ip-address; }
+      leaf priority { type uint8; }
+      leaf preempt { type boolean; }
+      leaf source-address { type ip-with-length; }
+      leaf active { type boolean; }
+    }
+  }
+
+  augment "/nw:networks/nw:network/nw:network-types" {
+    container l3-network { presence "mddo layer3 network"; }
+  }
+
+  augment "/nw:networks/nw:network" {
+    when "nw:network-types/mddo:l3-network";
+    container l3-network-attributes {
+      leaf name { type string; }
+      leaf-list flag { type string; }
+    }
+  }
+
+  augment "/nw:networks/nw:network/nw:node" {
+    when "../nw:network-types/mddo:l3-network";
+    container l3-node-attributes {
+      leaf node-type {
+        type union {
+          type enumeration {
+            enum node;
+            enum segment;
+            enum endpoint;
+          }
+          type string { length "0"; } // netomox default value
+        }
+      }
+      list prefix {
+        key "prefix";
+        leaf prefix { type ip-with-length; }
+        leaf metric { type uint32; }
+        leaf-list flag { type string; }
+      }
+      list static-route {
+        key "prefix next-hop interface";
+        leaf prefix { type ip-with-length; }
+        leaf next-hop {
+          // NOTE: "" (netomox default value) is not allowed, next hop must be specified
+          type union {
+            type inet:ip-address;
+            type enumeration { enum discard; }
+          }
+        }
+        leaf interface { type string; }
+        leaf metric { type uint32; }
+        leaf preference { type uint32; }
+        leaf description { type string; }
+      }
+      leaf-list flag { type string; }
+      uses firewall;
+    }
+  }
+
+  augment "/nw:networks/nw:network/nw:node/nt:termination-point" {
+    when "../../nw:network-types/mddo:l3-network";
+    container l3-termination-point-attributes {
+      leaf description { type string; }
+      leaf-list ip-address { type ip-with-length; }
+      leaf-list flag { type string; }
+      uses fhrp;
+    }
+  }
+
+  augment "/nw:networks/nw:network/nt:link" {
+    when "../nw:network-types/mddo:l3-network";
+    container l3-link-attributes {
+      description "No attributes.";
+    }
+  }
+}

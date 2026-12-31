@@ -1,16 +1,16 @@
 # docs 索引
 
 文書の関連は、ファイル名ではなく **front matter の `topic`** と、この索引で管理する。
-運用は [ool-mddo/playground](https://github.com/ool-mddo/playground) の `docs/` と同じ。
+運用は [ool-mddo/playground](https://github.com/ool-mddo/playground) の `docs/` を基にする(作業メモの置き場所は `work/` を挟まない)。
 
 `docs/` 直下と `docs/design_notes/` は現行仕様・設計の記述用。
-作業メモは `docs/work/{plans,investigations,todo}/` に置く(ファイル名に `plan_` 等の接頭辞は付けない)。
+作業メモは `docs/{plans,investigations,todo}/` に置く(ファイル名に `plan_` 等の接頭辞は付けない)。
 
 ## トピック別
 
 | topic | spec (現行仕様) | plan | investigation | todo |
 |---|---|---|---|---|
-| `schema-validation` (YANGスキーマ検証) | | [topology_schema_validation](work/plans/topology_schema_validation.md) | | [schema_followups](work/todo/schema_followups.md) |
+| `schema-validation` (YANGスキーマ検証) | [architecture](architecture.md) | [topology_schema_validation](plans/topology_schema_validation.md)、[netomox_exp_integration](plans/netomox_exp_integration.md) | | [schema_followups](todo/schema_followups.md) |
 
 ## 運用ルール
 
@@ -22,7 +22,7 @@ topic: schema-validation   # 関連文書で共通のスラッグ(この索引�
 type: plan                 # spec | plan | investigation | todo
 status: draft              # draft | approved | in-progress | done | abandoned (spec は省略可)
 related:                   # 関連文書のパス(docs/ からの相対)
-  - work/todo/schema_followups.md
+  - todo/schema_followups.md
 ---
 ```
 

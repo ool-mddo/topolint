@@ -1,0 +1,46 @@
+submodule mddo-topology-bgp-as {
+  yang-version 1.1;
+  belongs-to mddo-topology { prefix mddo; }
+
+  import ietf-network { prefix nw; }
+  import ietf-network-topology { prefix nt; }
+
+  description "BGP AS attributes.";
+
+  revision 2026-12-31;
+
+  augment "/nw:networks/nw:network/nw:network-types" {
+    container bgp-as-network { presence "mddo bgp as network"; }
+  }
+
+  augment "/nw:networks/nw:network" {
+    when "nw:network-types/mddo:bgp-as-network";
+    container bgp-as-network-attributes {
+      leaf name { type string; }
+      leaf-list flag { type string; }
+    }
+  }
+
+  augment "/nw:networks/nw:network/nw:node" {
+    when "../nw:network-types/mddo:bgp-as-network";
+    container bgp-as-node-attributes {
+      leaf as-number { type uint32-or-unset; }
+      leaf-list flag { type string; }
+    }
+  }
+
+  augment "/nw:networks/nw:network/nw:node/nt:termination-point" {
+    when "../../nw:network-types/mddo:bgp-as-network";
+    container bgp-as-termination-point-attributes {
+      leaf description { type string; }
+      leaf-list flag { type string; }
+    }
+  }
+
+  augment "/nw:networks/nw:network/nt:link" {
+    when "../nw:network-types/mddo:bgp-as-network";
+    container bgp-as-link-attributes {
+      description "No attributes.";
+    }
+  }
+}

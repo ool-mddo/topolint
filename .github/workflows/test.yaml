@@ -1,0 +1,75 @@
+name: Run test and lint
+
+# called also by packages.yaml, before publishing the gem
+on:
+  push:
+  pull_request:
+  workflow_call:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    # same base image as netomox-exp, to test with the yanglint which it uses
+    container: ruby:3.4.12-slim
+    permissions:
+      contents: read
+    env:
+      # relative to the directory of Gemfile (netomox is checked out into the workspace)
+      NETOMOX_PATH: netomox
+    steps:
+      - name: Install packages
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential git libyang3-tools
+
+      - name: checkout
+        uses: actions/checkout@v4
+
+      # for contract tests. NOTE: update `ref` together with the schema
+      - name: checkout netomox
+        uses: actions/checkout@v4
+        with:
+          repository: ool-mddo/netomox
+          ref: v0.15.1
+          path: netomox
+
+      - name: Install gems
+        run: |
+          # gemspec of netomox runs `git ls-files`
+          git config --global --add safe.directory "$PWD/netomox"
+          bundle install
+
+      - name: Run rspec
+        run: bundle exec rake spec
+
+  lint:
+    runs-on: ubuntu-latest
+    container: ruby:3.4.12-slim
+    permissions:
+      contents: read
+    env:
+      NETOMOX_PATH: netomox
+    steps:
+      - name: Install packages
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential git
+
+      - name: checkout
+        uses: actions/checkout@v4
+
+      # Gemfile refers to it
+      - name: checkout netomox
+        uses: actions/checkout@v4
+        with:
+          repository: ool-mddo/netomox
+          ref: v0.15.1
+          path: netomox
+
+      - name: Install gems
+        run: |
+          git config --global --add safe.directory "$PWD/netomox"
+          bundle install
+
+      - name: Run RuboCop
+        run: bundle exec rake rubocop
