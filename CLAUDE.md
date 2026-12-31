@@ -7,7 +7,7 @@ YANG モデル、検証ライブラリと CLI、netomox との契約テストを
 
 構成と現行の設計は [docs/architecture.md](docs/architecture.md)。
 
-現状は全層(layer1〜3、OSPF area、BGP proc / AS)のスキーマと、netomox-exp への組み込み(P3 / P4。未リリース、[計画](docs/plans/netomox_exp_integration.md))まで実装済み。設計・決定事項・進め方は
+現状は全層(layer1〜3、OSPF area、BGP proc / AS)のスキーマと、netomox-exp への組み込み(P3 / P4。topolint の gem は 0.1.1 を公開済み、netomox-exp 側は未リリース、[計画](docs/plans/netomox_exp_integration.md))まで実装済み。設計・決定事項・進め方は
 [docs/plans/topology_schema_validation.md](docs/plans/topology_schema_validation.md) を参照。
 
 ## 守ること(決定事項の要点)
@@ -58,7 +58,7 @@ exe/topolint --network layer3 topology.json
 
 ## ブランチとコミット
 
-- 実装は作業ブランチ(現在は `v0.1.0-dev`)で行い、`main` に直接コミットしない。
+- 実装は作業ブランチ(現在は `v0.1.2-dev`。`main` にマージしたブランチは remote で自動削除される)で行い、`main` に直接コミットしない。
 - ブランチ名にスラッシュを使わない(playground の CI がブランチ名をイメージのタグにするため)。
 
 ## ドキュメント

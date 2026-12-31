@@ -2,7 +2,7 @@
 
 [ool-mddo](https://github.com/ool-mddo) のトポロジデータ(RFC 8345 を拡張した JSON)を、YANG スキーマで検証するツール。
 
-**状態: 開発中。layer1、layer2、layer3(`firewall` / `fhrp` を含む)、OSPF area、BGP proc、BGP AS と `networks-attributes` を検証できる。**
+**状態: 開発中(gem は 0.1.1 を公開)。layer1、layer2、layer3(`firewall` / `fhrp` を含む)、OSPF area、BGP proc、BGP AS と `networks-attributes` を検証できる。**
 
 ## このリポジトリが持つもの
 
@@ -62,7 +62,7 @@ docker run --rm -v "$PWD":/topolint:ro -v /path/to/topology.json:/data/topology.
   topolint-dev exe/topolint --network layer3 /data/topology.json
 ```
 
-netomox-exp の API 経由の検証と、保存時の自動チェックは実装し、playground で結合確認した([計画](docs/plans/netomox_exp_integration.md)。未リリース)。
+netomox-exp の API 経由の検証と、保存時の自動チェックは実装し、playground で結合確認した([計画](docs/plans/netomox_exp_integration.md)。netomox-exp 側は未リリース)。
 
 ## テスト
 
@@ -91,7 +91,7 @@ GitHub Actions で次を実行する(`.github/workflows/`)。
 
 ## 開発
 
-- `main` への直接の実装はせず、作業ブランチ(例: `v0.1.0-dev`)で作業する。ブランチ名にスラッシュは使わない。
+- `main` への直接の実装はせず、作業ブランチ(例: `v0.1.2-dev`)で作業する。ブランチ名にスラッシュは使わない。
 - 文書の置き方と書式は [docs/README.md](docs/README.md)。
 
 ## ライセンス

@@ -147,7 +147,7 @@ YANG 側のキーは `yanglint -f tree` の出力から取る([yang_tree.rb](../
 
 ## 6. netomox-exp への組み込み
 
-netomox-exp は topolint を gem として取り込む(未リリース。経緯と残作業は [組み込み計画](plans/netomox_exp_integration.md))。コードは netomox-exp 側にある。
+netomox-exp は topolint を gem として取り込む(netomox-exp 側は未リリース。経緯と残作業は [組み込み計画](plans/netomox_exp_integration.md))。コードは netomox-exp 側にある。
 
 | 機能 | 動作 |
 |---|---|
