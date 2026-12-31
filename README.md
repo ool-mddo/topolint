@@ -15,7 +15,28 @@
 - Ruby 3.4 以上と json gem 2.13 以上(Ruby 3.4 に同梱の版は古いので `gem install json`)
 - `yanglint`(Debian / Ubuntu の `libyang3-tools`)。パスは環境変数 `TOPOLINT_YANGLINT` で指定できる
 
+## インストール
+
+GitHub Packages(`ool-mddo`)で配布する。public の gem でも、取得には `read:packages` 権限のあるトークン(personal access token (classic))が必要。
+
+```ruby
+# Gemfile
+source 'https://rubygems.pkg.github.com/ool-mddo' do
+  gem 'topolint', '0.1.1'
+end
+```
+
+```bash
+bundle config set --global https://rubygems.pkg.github.com/ool-mddo <GitHub のユーザー名>:<トークン>
+bundle install
+bundle exec topolint topology.json
+```
+
+`yanglint` は gem に含まれないので、別途インストールする。json gem のビルドが必要な環境では、C コンパイラも要る。
+
 ## 使い方
+
+リポジトリから実行する場合の例(gem でインストールした場合は `topolint` コマンド)。
 
 ```bash
 exe/topolint topology.json
