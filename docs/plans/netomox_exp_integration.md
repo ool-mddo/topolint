@@ -9,7 +9,7 @@ related:
 
 # netomox-exp への組み込み計画(P3 / P4)
 
-状態: topolint 0.1.1 を GitHub Packages に公開した。netomox-exp は手順0〜4を実装してコミットした(未 push、未リリース)。手順5の結合確認は完了。再開するときは7章の後の「進捗」と「再開の手順」を読む。最終更新: 2026-12-31。
+状態: topolint 0.1.1 を GitHub Packages に公開した。netomox-exp は `v1.23.0-dev` を push し、CI でイメージ `v1.23.0-dev` を公開した(`main` へは未マージ、未リリース)。手順5の結合確認は完了。再開するときは7章の後の「進捗」と「再開の手順」を読む。最終更新: 2026-12-31。
 
 ## 1. 範囲
 
@@ -154,11 +154,11 @@ gem 'topolint', path: 'local_gems/topolint-0.1.1'
 作業ブランチは netomox-exp が `v1.23.0-dev`、playground が `netomox-exp-schema-check`。
 
 - 手順0: タイムアウト(60秒)と MIT の LICENSE を追加。gem は 0.1.1。
-- 手順1、3、4: 実装済み。CI の workflow は未実行(topolint の公開までは失敗する)。
+- 手順1、3、4: 実装済み。CI の workflow は topolint の公開後に成功した。
 - 手順2: コンテナ(yanglint 3.12.2、8 CPU)で `mddo-*` の `original_asis` を検査した時間。1回は中央値 0.02〜0.06秒、10並列は全体で 0.1〜0.3秒。
 - 手順5: compose の環境変数と `.env` を変更し、playground を起動して結合確認をした(下の「結合確認の結果」)。
 - 結合確認には、`v1.22.0` のイメージに変更を重ねた仮のイメージを使った。
-- 手順7の切り替え後、netomox-exp の RuboCop と spec(308件)、本番の `Dockerfile` のビルドが通り、ビルドしたイメージで検査できることを確認した。netomox-exp の GitHub Actions は未実行。
+- 手順7の切り替え後、netomox-exp の RuboCop と spec(308件)、本番の `Dockerfile` のビルドが通り、ビルドしたイメージで検査できることを確認した。netomox-exp の GitHub Actions(test、イメージの build と push)も成功した。
 - topolint の GitHub Actions(`test.yaml`、`packages.yaml`)を追加した。公開は netomox と同じ action を使い、`main` で `version.rb` が変わったときだけ動く。`main` へのマージ(PR #1)で `packages.yaml` が動き、0.1.1 を公開した。公開したパッケージから `gem` をインストールして検査できることを確認した。
 
 ### 結合確認の結果(2026-12-31)
@@ -187,19 +187,19 @@ gem 'topolint', path: 'local_gems/topolint-0.1.1'
 | リポジトリ | ブランチ | 状態 |
 |---|---|---|
 | topolint(このリポジトリ) | `v0.1.2-dev` | 0.1.1 を `main` にマージして公開済み |
-| `../playground/repos/netomox-exp` | `v1.23.0-dev` | 未 push。公開版の topolint への切り替えは未コミット |
+| `../playground/repos/netomox-exp` | `v1.23.0-dev` | push 済み。CI でイメージを公開した。PR は未作成 |
 | `../playground` | `netomox-exp-schema-check` | 未 push。compose と `.env` だけを変更。netomox-exp のサブモジュールの参照は更新していない |
 
 次にやること(どれも指示を受けてから):
 
 1. 手順6: `warn` で運用し、出たエラーを TODO と照合する。
-2. 手順7の残り: netomox-exp の変更をコミットして push し、CI とイメージの公開を確認する。playground の netomox-exp サブモジュールの参照を更新する。
+2. 手順7の残り: playground の netomox-exp サブモジュールの参照を更新し、公開したイメージで起動を確認する。netomox-exp の PR を作る。
 
 手元の環境:
 
 - テストには `yanglint` が必要(`libyang3-tools`)。PATH にない場合は `TOPOLINT_YANGLINT` で指定する。
 - netomox-exp の `bundle install` には GitHub Packages の認証(`BUNDLE_RUBYGEMS__PKG__GITHUB__COM`)が必要。テストは `BUNDLE_WITH=test bundle exec rspec`。
-- 認証情報なしで netomox-exp のイメージを試す場合は、`ghcr.io/ool-mddo/netomox-exp:v1.22.0` を元に、`lib/` を消してから作業ツリーをコピーし、`libyang3-tools` を入れて `bundle install --local` する(`Gemfile.lock` は元のイメージのものを残す)。手元の `v1.23.0-dev` タグはこの方法で作った仮のイメージで、本番の `Dockerfile` で作ったものではない。
+- 手元の `v1.23.0-dev` タグは、CI が公開したイメージに置き換えた。
 
 ## 8. テスト
 
