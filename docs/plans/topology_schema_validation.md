@@ -3,8 +3,8 @@ topic: schema-validation
 type: plan
 status: in-progress
 related:
-  - work/plans/netomox_exp_integration.md
-  - work/todo/schema_followups.md
+  - plans/netomox_exp_integration.md
+  - todo/schema_followups.md
 ---
 
 # topolint 計画: トポロジデータのYANGスキーマ検証

@@ -3,8 +3,8 @@ topic: schema-validation
 type: plan
 status: in-progress
 related:
-  - work/plans/topology_schema_validation.md
-  - work/todo/schema_followups.md
+  - plans/topology_schema_validation.md
+  - todo/schema_followups.md
 ---
 
 # netomox-exp への組み込み計画(P3 / P4)

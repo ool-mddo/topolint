@@ -3,8 +3,8 @@ topic: schema-validation
 type: todo
 status: draft
 related:
-  - work/plans/topology_schema_validation.md
-  - work/plans/netomox_exp_integration.md
+  - plans/topology_schema_validation.md
+  - plans/netomox_exp_integration.md
 ---
 
 # スキーマ検証の後回し項目

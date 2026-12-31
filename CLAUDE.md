@@ -5,8 +5,10 @@
 **topolint** は、ool-mddo のトポロジデータ(RFC 8345 を拡張した JSON)を YANG スキーマで検証するツール。
 YANG モデル、検証ライブラリと CLI、netomox との契約テストをこのリポジトリで持つ。
 
-現状は全層(layer1〜3、OSPF area、BGP proc / AS)のスキーマと、netomox-exp への組み込み(P3 / P4。未リリース、[計画](docs/work/plans/netomox_exp_integration.md))まで実装済み。設計・決定事項・進め方は
-[docs/work/plans/topology_schema_validation.md](docs/work/plans/topology_schema_validation.md) を参照。
+構成と現行の設計は [docs/architecture.md](docs/architecture.md)。
+
+現状は全層(layer1〜3、OSPF area、BGP proc / AS)のスキーマと、netomox-exp への組み込み(P3 / P4。未リリース、[計画](docs/plans/netomox_exp_integration.md))まで実装済み。設計・決定事項・進め方は
+[docs/plans/topology_schema_validation.md](docs/plans/topology_schema_validation.md) を参照。
 
 ## 守ること(決定事項の要点)
 
@@ -61,6 +63,6 @@ exe/topolint --network layer3 topology.json
 
 ## ドキュメント
 
-- `docs/` 直下と `docs/design_notes/` は現行仕様・設計、作業メモは `docs/work/{plans,investigations,todo}/`。
+- `docs/` 直下と `docs/design_notes/` は現行仕様・設計、作業メモは `docs/{plans,investigations,todo}/`。
 - 文書には front matter を付け、新規作成・状態変更時は [docs/README.md](docs/README.md) の索引も更新する。
-- コミット前に、関連する文書の `status` と本文、この CLAUDE.md、README.md が変更内容と食い違っていないか確認する。
+- コミット前に、関連する文書の `status` と本文、docs/architecture.md、この CLAUDE.md、README.md が変更内容と食い違っていないか確認する。
