@@ -3,6 +3,7 @@ topic: schema-validation
 type: plan
 status: in-progress
 related:
+  - work/plans/netomox_exp_integration.md
   - work/todo/schema_followups.md
 ---
 
@@ -108,6 +109,8 @@ topolint/
 - 自動チェックは `POST .../topology` の保存直前(`lib/api/topologies/network/snapshot/topology.rb`)に入れる。netomox-exp の `lib/` で `topology.json` を保存するのはここだけで(2026-12-31 に確認)、policy-parser のデータをマージする経路も通る(D14)。
 - イメージに `libyang3-tools` を追加する。
 
+P3 / P4 の詳細は [netomox_exp_integration](netomox_exp_integration.md)。
+
 ### 4.4 スキーマの管理
 
 - **契約テスト**(定義と実装の一致を確かめるテスト)
@@ -119,7 +122,7 @@ topolint/
 - **T1までの運用**: 属性を追加するときは、netomox の開発ブランチを指定して契約テストを手動で実行する(リリース後にずれが見つかるのを避ける)。
 - **契約テストの範囲**: 対象は netomox のみ。`firewall-policy-parser` や `model-conductor` が作るJSONは、P4のPOST時チェックで検出する。
 - **依存**: netomox は `topolint` のテスト時だけの依存にする。netomox 本体に実行時依存は足さない。
-- **版管理**: YANGの `revision`、gemの版、対応する netomox の版の対応表を持つ。netomox-exp では `Gemfile.lock` で組を固定する。
+- **版管理**: YANGの `revision`、gemの版、対応する netomox の版の対応表を持つ。netomox-exp では Gemfile で版を固定する(`Gemfile.lock` はイメージに入らない)。
 - **属性を追加する手順**: YANG → netomox の DSL と Topology → fixture と契約テスト → 両方をリリース → netomox-exp の版を更新。
 - **試験中の属性**: 本体に入る予定なら、最初から `mddo-topology` の開発ブランチに置く。別モジュールにすると、正式化でJSONのプレフィックスが変わる。別モジュールは利用者固有の拡張に限る。
 - **形式の変更**: YANGは現在の netomox の出力形式だけを定義する。旧形式の読み込みは netomox の `convert` に任せ、古いデータは再生成してから検証する。

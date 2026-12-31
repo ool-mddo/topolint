@@ -10,7 +10,7 @@
 
 | topic | spec (現行仕様) | plan | investigation | todo |
 |---|---|---|---|---|
-| `schema-validation` (YANGスキーマ検証) | | [topology_schema_validation](work/plans/topology_schema_validation.md) | | [schema_followups](work/todo/schema_followups.md) |
+| `schema-validation` (YANGスキーマ検証) | | [topology_schema_validation](work/plans/topology_schema_validation.md)、[netomox_exp_integration](work/plans/netomox_exp_integration.md) | | [schema_followups](work/todo/schema_followups.md) |
 
 ## 運用ルール
 
