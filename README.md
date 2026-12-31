@@ -2,7 +2,7 @@
 
 [ool-mddo](https://github.com/ool-mddo) のトポロジデータ(RFC 8345 を拡張した JSON)を、YANG スキーマで検証するツール。
 
-**状態: 開発中。layer3 の基本属性と `networks-attributes` だけを検証できる(P1)。** `firewall` / `fhrp` とほかの層は未定義。
+**状態: 開発中。layer3(`firewall` / `fhrp` を含む)と `networks-attributes` を検証できる。** ほかの層は未定義。
 
 ## このリポジトリが持つもの
 
@@ -28,6 +28,8 @@ exe/topolint --yang my-extension.yang --format json topology.json
 同じ値が重複する配列(`flag` など)のエラーは、yanglint の出力の制約で、パスに node 名などが含まれない。
 
 `--yang` で指定するファイルと同じディレクトリに、同梱モジュールと同じ名前のファイルは置けない。
+
+検査するのは、型、enum、未定義のキー、必須項目、一覧の重複など、YANG の定義で表せるもの。参照先の有無などの整合性は netomox / netomox-exp の verify で検査する。
 
 `_diff_state_` は検証前に取り除く。netomox で読み込んで再出力する前の JSON を渡すこと。
 

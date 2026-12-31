@@ -5,7 +5,7 @@
 **topolint** は、ool-mddo のトポロジデータ(RFC 8345 を拡張した JSON)を YANG スキーマで検証するツール。
 YANG モデル、検証ライブラリと CLI、netomox との契約テストをこのリポジトリで持つ。
 
-現状は P1(layer3 の基本属性と `networks-attributes`)を実装中。設計・決定事項・進め方は
+現状は layer3 と `networks-attributes` まで実装済みで、P2(残りの層)を進めている。設計・決定事項・進め方は
 [docs/work/plans/topology_schema_validation.md](docs/work/plans/topology_schema_validation.md) を参照。
 
 ## 守ること(決定事項の要点)
@@ -15,7 +15,8 @@ YANG モデル、検証ライブラリと CLI、netomox との契約テストを
 - **検証エンジンは libyang の `yanglint`**。ライブラリと CLI は Ruby で作り、netomox-exp に取り込む。
 - **netomox で読み込む前の生 JSON を検証する**(読み込むと未知キーが消え、欠けた値が既定値で埋まる)。
 - `_diff_state_` は検証前に取り除く。
-- 空を表す既定値(`""`、`-1` など)は、当面 YANG 側で許容する。
+- 空を表す既定値(`""`、`-1` など)は、当面 YANG 側で許容する。例外: static route の next hop(IP か `discard`)と firewall ルールの `action` は必須。
+- enum、一意性(リストキー)、型、必須など、YANG の定義で表せる検査はスキーマで行う。表せない整合性の検査は netomox-exp 側に任せる。
 - node 直下の `flag` はデータ側を直す方針。YANG では定義しない。
 - netomox と netomox-exp の既存インタフェースは変えない。netomox 本体に実行時の依存を足さない。
 - 役割分担: YANG は構造と型、netomox / netomox-exp の verify は参照と意味の検査。
@@ -35,6 +36,7 @@ exe/topolint --network layer3 topology.json
 - IP アドレス/プレフィックス長に `inet:ip-prefix` を使わない(正規化でホスト部が落ち、別の値が重複扱いになる)。
 - `yanglint` のエラーは複数行になることがある(union 型など)。
 - RFC 8345 の参照は `require-instance false` なので、存在しない参照先も標準では通る。
+- netomox は `firewall.pair` を生の Hash のまま保持する。`pair` 配下の専用クラスは使われておらずキー名も実データと違うので、YANG の根拠にしない。
 - 空のときに `to_data` が出力しないキーがある(例: `firewall`)。契約テストの fixture は全属性を埋める。
 
 ## 関連リポジトリ

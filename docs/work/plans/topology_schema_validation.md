@@ -8,7 +8,7 @@ related:
 
 # topolint 計画: トポロジデータのYANGスキーマ検証
 
-状態: P1 を実装中。最終更新: 2026-12-31。ツール名は `topolint`。
+状態: P1 と P2 の layer3 は実装済み。次は P2 の L1、L2。最終更新: 2026-12-31。ツール名は `topolint`。
 
 ## 1. 目的
 
@@ -31,6 +31,10 @@ ool-mddo/playground で使う、RFC 8345 を拡張したトポロジJSONを、YA
 | D7 | node直下の `flag` | データ側を直す方向で検討する(YANGでは定義しない) |
 | D8 | 個別拡張 | 利用者がYANGファイルを追加指定する |
 | D9 | netomox CIへの契約テスト追加 | 後回し(TODO T1) |
+| D10 | 検査の範囲 | enum、一意性(リストキー)、型、必須など、データスキーマの定義で表せる検査はスキーマで行う。表せない整合性の検査は netomox-exp のデータ整合性チェックで行う |
+| D11 | static route の next hop | IP アドレスか `discard` が必須。`""` と `AUTO/NONE(-1l)` はエラー(D6 の例外) |
+| D12 | firewall ルールの `action` | 必須。`permit` / `deny` / `reject` だけで、`""` は認めない(D6 の例外) |
+| D13 | リストキー | 現状の定義のとおり、重複はエラー(node の `prefix` を含む) |
 
 ### 選ばなかった案
 
@@ -144,6 +148,22 @@ node直下の `flag` の修正(6章)は、P1 と並行して進められる。�
   - `mddo-fw`: `firewall` / `fhrp`(P2)と node直下の `flag`(6章)だけがエラー
 - `static-route` のリストキーは `prefix next-hop interface`。
 
+### P2 の状況(2026-12-31)
+
+P2 は層ごとに分けて進める。
+
+- [x] layer3 の `firewall` / `fhrp`: 契約テストの除外はなくなった。`mddo-fw` の layer3 は node直下の `flag`(6章)だけがエラー
+- [ ] L1、L2
+- [ ] OSPF area
+- [ ] BGP proc、BGP AS
+
+`firewall.pair` は netomox が生の Hash のまま保持するため、netomox との契約テストではキー名を検証できない。YANG のキー名の根拠は `playground/docs/firewall_node_attributes.md`(実データとも一致)。
+
+D11〜D13 の補足:
+
+- `prefix` の重複は文字列の完全一致で判定する(実データの `prefix` はすべて network address の形式)。
+- netomox は欠けた `action` を `""` で出力するため、`""` を認めると欠落を検出できない。firewall-policy-parser は `then { permit { ... } }` の形で `action` を出力しないことがあり、その場合はエラーになる。
+
 ## 6. node直下の `flag` の修正(D7)
 
 使っている箇所:
@@ -161,9 +181,10 @@ node直下の `flag` の修正(6章)は、P1 と並行して進められる。�
 ## 8. 未決定・未確認
 
 - node直下の `flag` を OSPF 層の node にコピーしている分の移動先(`ospf-area-node-attributes` が候補)
-- netomox-exp が IP のない static route の next hop に入れる `AUTO/NONE(-1l)` を、YANG で許容するか生成側で直すか(現状はエラー)
-- 同じ node の複数の termination-point が同じサブネットにあると `prefix` が重複しうる(netomox-exp のコードを読んだ判断で、実データでは未確認)。生成側で重複を除くか、YANG のキーを見直すか(現状はエラー)
 - YANG に `mandatory` がない(リストキー以外は省略できる)。必須にする項目があるか
+- FHRP の `Source_Address` が空の場合、netomox-exp は `source-address: null` を出力し、エラーになる(実際に空になるかは未確認)
+- `firewall.pair` は片側だけでも通るが、netomox-exp の containerlab 変換は `secondary` を前提にしている(コードを読んだ判断)
+- netomox-exp の `node_prefixes_at_l3_node` は interface ごとに network address の `prefix` を作り、重複を除かない。同じ node の2つの interface が同じサブネットにあるとスキーマエラーになるので、netomox-exp 側で重複を除く(コードを読んだ判断で、実データでは未発生)
 - netomox-exp の `yang/` を `topolint` へ移すか、重複を残すか
 - 参照整合性を `deviation` で厳格化するか、既存の verify に任せるだけにするか(現状の案は後者)
 - layer3 以外の層の実データ検証
