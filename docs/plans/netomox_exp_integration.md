@@ -81,7 +81,7 @@ related:
 
 ## 5. topolint の取り込み方
 
-公開先は GitHub の `ool-mddo/topolint`。LICENSE は MIT、gem は public で配布する。ただし当面は remote に push せず、ローカルで作った gem を netomox-exp に取り込む。
+公開先は GitHub の `ool-mddo/topolint`。LICENSE は MIT、gem は public で配布する。リポジトリは作成して push した(2026-12-31)。gem を公開して netomox-exp の参照を切り替えるまでは、ローカルで作った gem を使う。
 
 ### 当面: ローカルで作った gem を使う
 
@@ -158,7 +158,7 @@ gem 'topolint', path: 'local_gems/topolint-0.1.1'
 - 手順2: コンテナ(yanglint 3.12.2、8 CPU)で `mddo-*` の `original_asis` を検査した時間。1回は中央値 0.02〜0.06秒、10並列は全体で 0.1〜0.3秒。
 - 手順5: compose の環境変数と `.env` を変更し、playground を起動して結合確認をした(下の「結合確認の結果」)。
 - 本番の `Dockerfile` のビルドは未確認(GitHub Packages の認証が必要)。確認には `v1.22.0` のイメージに変更を重ねた仮のイメージを使った。
-- topolint の GitHub Actions(`test.yaml`、`packages.yaml`)を追加した。公開は netomox と同じ action を使い、`main` で `version.rb` が変わったときだけ動く。GitHub 上では未実行。
+- topolint の GitHub Actions(`test.yaml`、`packages.yaml`)を追加した。公開は netomox と同じ action を使い、`main` で `version.rb` が変わったときだけ動く。`test.yaml` は GitHub 上で成功した。`packages.yaml` は未実行(`main` へのマージで動く)。
 
 ### 結合確認の結果(2026-12-31)
 
@@ -185,14 +185,14 @@ gem 'topolint', path: 'local_gems/topolint-0.1.1'
 
 | リポジトリ | ブランチ | 状態 |
 |---|---|---|
-| topolint(このリポジトリ) | `v0.1.0-dev` | remote なし |
+| topolint(このリポジトリ) | `v0.1.0-dev` | `ool-mddo/topolint` に push 済み。`main` へのマージ前 |
 | `../playground/repos/netomox-exp` | `v1.23.0-dev` | 未 push(公開版の topolint に切り替えるまで push しない) |
 | `../playground` | `netomox-exp-schema-check` | 未 push。compose と `.env` だけを変更。netomox-exp のサブモジュールの参照は更新していない |
 
 次にやること(どれも指示を受けてから):
 
 1. 手順6: `warn` で運用し、出たエラーを TODO と照合する。
-2. 手順7: `ool-mddo/topolint` を作って push し、`main` にマージして gem を公開する。パッケージを public にし、netomox-exp の CI に読み取りを許可して、`local_gems/` の参照を切り替える。
+2. 手順7: `main` にマージして gem を公開する。パッケージを public にし、netomox-exp の CI に読み取りを許可して、`local_gems/` の参照を切り替える。
 
 手元の環境:
 
@@ -219,7 +219,7 @@ gem 'topolint', path: 'local_gems/topolint-0.1.1'
 
 | # | 事項 | 決定 |
 |---|---|---|
-| 1 | topolint の公開 | GitHub の `ool-mddo/topolint`、MIT、gem は public。当面は push せず、ローカルで作った gem を使う |
+| 1 | topolint の公開 | GitHub の `ool-mddo/topolint`、MIT、gem は public。公開するまではローカルで作った gem を使う |
 | 2 | `strict` | 実装だけして、有効化は別に判断する |
 | 3 | API | `GET verify_schema`。違反時も 200 |
 | 4 | `strict` の応答コード | 違反は 422、検証できない場合は 503 |
