@@ -9,7 +9,7 @@ related:
 
 # topolint 計画: トポロジデータのYANGスキーマ検証
 
-状態: P1 と P2(全層のスキーマ)は実装済み。実データに残るエラーは5章と8章を参照。P3 / P4 は [netomox_exp_integration](netomox_exp_integration.md)(実装と playground での結合確認まで。未リリース)。最終更新: 2026-12-31。ツール名は `topolint`。
+状態: P1 と P2(全層のスキーマ)は実装済み。実データに残るエラーは5章と8章を参照。P3 / P4 は [netomox_exp_integration](netomox_exp_integration.md)(実装と playground での結合確認まで。gem は公開済み、netomox-exp は未リリース)。最終更新: 2026-12-31。ツール名は `topolint`。
 
 ## 1. 目的
 
@@ -126,7 +126,7 @@ P3 / P4 の詳細は [netomox_exp_integration](netomox_exp_integration.md)。
 
   | gem | YANG の `revision` | netomox |
   |---|---|---|
-  | 0.1.1(未公開) | 2026-12-31 | v0.15.1 |
+  | 0.1.1 | 2026-12-31 | v0.15.1 |
 
 - **属性を追加する手順**: YANG → netomox の DSL と Topology → fixture と契約テスト → 両方をリリース → netomox-exp の版を更新。
 - **試験中の属性**: 本体に入る予定なら、最初から `mddo-topology` の開発ブランチに置く。別モジュールにすると、正式化でJSONのプレフィックスが変わる。別モジュールは利用者固有の拡張に限る。
