@@ -41,7 +41,7 @@ docker run --rm -v "$PWD":/topolint:ro -v /path/to/topology.json:/data/topology.
   topolint-dev exe/topolint --network layer3 /data/topology.json
 ```
 
-netomox-exp の API 経由の検証と、保存時の自動チェックは実装中([計画](docs/work/plans/netomox_exp_integration.md)。未リリース)。
+netomox-exp の API 経由の検証と、保存時の自動チェックは実装し、playground で結合確認した([計画](docs/work/plans/netomox_exp_integration.md)。未リリース)。
 
 ## テスト
 

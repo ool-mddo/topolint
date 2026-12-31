@@ -4,6 +4,7 @@ type: todo
 status: draft
 related:
   - work/plans/topology_schema_validation.md
+  - work/plans/netomox_exp_integration.md
 ---
 
 # スキーマ検証の後回し項目
@@ -20,9 +21,9 @@ netomox-exp と `*-policy-parser` は、今は修正しない(2026-12-31)。保�
 
 「再現」はツールを実行して確認したもの、「実データ」は `mddo-*` で出ているもの、「コード」はコードを読んだ判断。
 
-- [ ] T6: policy の投入経路が netomox を通らず、値が parser の出力のまま保存される(再現)。`bgp-policy-parser` → `model-conductor`(`BgpPolicyPatcher`)→ netomox-exp。`cisco_ios_xr` は `metric` / `local-preference` / `length.min/max` が文字列で、`prefixes` に `match-type` / `length` が付く。`juniper` は `metric` / `local-preference` / `asn` が文字列。parser のテスト用設定でも起きる。splice 後は netomox の形式になる(コード)。対応案: `model-conductor` で netomox を通す、parser の出力を直す、YANG で受け付ける。firewall policy の投入経路(`FirewallPolicyPatcher`)は同じ観点では未確認
+- [ ] T6: policy の投入経路が netomox を通らず、値が parser の出力のまま保存される(再現)。`bgp-policy-parser` → `model-conductor`(`BgpPolicyPatcher`)→ netomox-exp。`cisco_ios_xr` は `metric` / `local-preference` / `length.min/max` が文字列で、`prefixes` に `match-type` / `length` が付く。`juniper` は `metric` / `local-preference` / `asn` が文字列。parser のテスト用設定でも起きる。splice 後は netomox の形式になる(`mddo-bgp` の結合確認で再現)。対応案: `model-conductor` で netomox を通す、parser の出力を直す、YANG で受け付ける。firewall policy の投入経路(`FirewallPolicyPatcher`)は同じ観点では未確認
 - [ ] T7: `statements/name` が整数になる。netomox-exp の `external_as_topology/bgp_proc_data_builder.rb`(実データ `mddo-bgp`)と、`bgp-policy-parser` の `xr_translator.py` の `or` 条件(再現)
-- [ ] T8: BGP の項目が `null` になる。netomox-exp が値のない `description` / `confederation` / `cluster-id` / `confederation-id` / `peer-group` / `local-ip` を `nil` のまま出力する(実データ `mddo-mregnw`、`csv_mapper` で再現)。`local-ip` は後の補完で埋まる場合がある
+- [ ] T8: BGP の項目が `null` になる。netomox-exp が値のない `description` / `confederation` / `cluster-id` / `confederation-id` / `peer-group` / `local-ip` を `nil` のまま出力する(実データ `mddo-mregnw`、`csv_mapper` で再現)。`mddo-bgp` も、生成直後は `cluster-id` 15件と `peer-group` 7件が `null`。`local-ip` は後の補完で埋まる場合がある
 - [ ] T9: `bgp-policy-parser` の IOS-XR 変換の不具合(再現)
   - ネストした `if` の前後で `statements` の名前が重複する
   - 同じ `and` 条件を複数の policy で使うと `community-set` が重複する
@@ -38,3 +39,5 @@ netomox-exp と `*-policy-parser` は、今は修正しない(2026-12-31)。保�
   - FHRP の `Source_Address` が空だと `source-address: null` になる(コード)
 - [ ] T12: netomox は、policy の `default` や `route-filter` の `length` がないデータを読むと例外になる(再現)
 - [ ] T13: node 直下の `flag`(実データ `mddo-fw`)。修正方針は計画の6章
+- [ ] T14: model-conductor の `ns_convert` は、`table_origin` を指定して `usecase` を省略すると 500 になる(`post_init_ns_convert_table` に `nil` が渡り `empty?` で例外。再現)。`copy_to_emulated_env` の `demo_step2-1.sh` は省略している。スキーマ検査とは別の不具合
+- [ ] T15: topolint のエラーが分かりにくい(再現)。`null` が `""` と表示される。値の型違いがあると、`Mandatory choice` やキー欠落などの派生エラーが加わる

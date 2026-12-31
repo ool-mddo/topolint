@@ -9,7 +9,7 @@ related:
 
 # netomox-exp への組み込み計画(P3 / P4)
 
-状態: 手順0〜4を実装してコミットした(未 push、未リリース)。手順5は設定の変更まで。再開するときは7章の後の「進捗」と「再開の手順」を読む。最終更新: 2026-12-31。
+状態: 手順0〜4を実装してコミットした(未 push、未リリース)。手順5の結合確認は完了。再開するときは7章の後の「進捗」と「再開の手順」を読む。最終更新: 2026-12-31。
 
 ## 1. 範囲
 
@@ -98,7 +98,7 @@ gem specification /path/to/topolint-0.1.1.gem --ruby > local_gems/topolint-0.1.1
 gem 'topolint', path: 'local_gems/topolint-0.1.1'
 ```
 
-- この手順で `bundle install --local` が通り、`topolint` が YANG を読んで検証できることを、scratchpad で確認した(netomox-exp 本体と Docker では未確認)。
+- この手順で `bundle install --local` が通り、`topolint` が YANG を読んで検証できることを、scratchpad で確認した。その後、仮のイメージと playground でも動くことを確認した(本番の `Dockerfile` では未確認)。
 - `local_gems/` は netomox-exp の `.dockerignore` の対象外なので、イメージに入る。
 - 版番号を変えずに作り直すと古い内容と区別できないので、作り直すときは版を上げる。
 - `local_gems/` は commit しない。このため、依存を追加した netomox-exp の変更は、公開版に切り替えるまで push しない(CI とイメージのビルドが失敗する)。
@@ -156,10 +156,30 @@ gem 'topolint', path: 'local_gems/topolint-0.1.1'
 - 手順0: タイムアウト(60秒)と MIT の LICENSE を追加。gem は 0.1.1。
 - 手順1、3、4: 実装済み。CI の workflow は未実行(topolint の公開までは失敗する)。
 - 手順2: コンテナ(yanglint 3.12.2、8 CPU)で `mddo-*` の `original_asis` を検査した時間。1回は中央値 0.02〜0.06秒、10並列は全体で 0.1〜0.3秒。
-- 手順5: compose の環境変数と `.env` を変更した。全体を起動した確認(生成、名前空間変換、policy 投入)は未実施。
+- 手順5: compose の環境変数と `.env` を変更し、playground を起動して結合確認をした(下の「結合確認の結果」)。
 - 本番の `Dockerfile` のビルドは未確認(GitHub Packages の認証が必要)。確認には `v1.22.0` のイメージに変更を重ねた仮のイメージを使った。
-
 - topolint の GitHub Actions(`test.yaml`、`packages.yaml`)を追加した。公開は netomox と同じ action を使い、`main` で `version.rb` が変わったときだけ動く。GitHub 上では未実行。
+
+### 結合確認の結果(2026-12-31)
+
+`warn` で、デモスクリプトを使わず API を順に呼んだ。データは試験後に元に戻した。containerlab は対象外。
+
+| ネットワーク | 段階 | 違反 | 内容 |
+|---|---|---|---|
+| `mddo-ospf` | 生成 | 0 | |
+| `mddo-mregnw` | 生成 | 44 | BGP の `null`(T8) |
+| `mddo-bgp` | 生成 | 22 | `cluster-id` / `peer-group` の `null`(T8) |
+| `mddo-bgp` | BGP policy 投入 | 122 | T8 の 22件、文字列の数値と `match-type` / `length`(T6)、それに伴う `actions` の choice 欠落 28件(T15) |
+| `mddo-bgp` | 外部 AS の結合(`pni_te`)、`emulated_asis` への変換 | 8 | 整数の `statements/name`(T7)と、それに伴うキー欠落 |
+| `mddo-fw` | 生成、FW policy の解析 | 0 | |
+| `mddo-fw` | FW policy 投入、`emulated_asis` への変換 | 6 | node 直下の `flag`(T13) |
+
+- 外部 AS の結合で件数が減るのは、netomox を通して再出力されるため。投入直後のデータの問題は残っている。
+- conduit、candidate、preallocated の snapshot は未確認(`refocus_topology` の `21_generate_conduit.sh` は conduit も保存するので、手順6で見る)。
+- 試した段階では、未分類の違反はない。「検査できない」のログは出ていない。違反があっても保存は成功した。
+- 初回は ghcr.io の認証情報の期限切れで `netoviz2:v0.4.0` を取得できず、`v0.3.1` を指定した。認証の更新後、`.env` のまま起動し、`netoviz2` の画面の取得と `summary` API(4ネットワーク)が 200 になることを確認した(ブラウザでの描画は未確認)。
+- `ns_convert` は `usecase` を省略すると model-conductor が 500 を返す(T14)。`mddo-bgp` は `"usecase": ""` を指定して通した。
+- 再生成していない保存済みの `original_asis` の違反は、`mddo-mregnw` が70件(T8)、`mddo-bgp` が20件(T7)。上の表と件数が違うのはデータが違うため。
 
 ### 再開の手順
 
@@ -171,9 +191,8 @@ gem 'topolint', path: 'local_gems/topolint-0.1.1'
 
 次にやること(どれも指示を受けてから):
 
-1. 手順5の残り: playground を起動して、生成、名前空間変換、policy 投入を確認する(データのボリュームが書き換わる)。
-2. 手順6: `warn` で運用し、出たエラーを TODO と照合する。
-3. 手順7: `ool-mddo/topolint` を作って push し、`main` にマージして gem を公開する。パッケージを public にし、netomox-exp の CI に読み取りを許可して、`local_gems/` の参照を切り替える。
+1. 手順6: `warn` で運用し、出たエラーを TODO と照合する。
+2. 手順7: `ool-mddo/topolint` を作って push し、`main` にマージして gem を公開する。パッケージを public にし、netomox-exp の CI に読み取りを許可して、`local_gems/` の参照を切り替える。
 
 手元の環境:
 

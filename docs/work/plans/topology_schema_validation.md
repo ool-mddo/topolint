@@ -9,7 +9,7 @@ related:
 
 # topolint 計画: トポロジデータのYANGスキーマ検証
 
-状態: P1 と P2(全層のスキーマ)は実装済み。実データに残るエラーは5章と8章を参照。P3 / P4 は [netomox_exp_integration](netomox_exp_integration.md)(実装中)。最終更新: 2026-12-31。ツール名は `topolint`。
+状態: P1 と P2(全層のスキーマ)は実装済み。実データに残るエラーは5章と8章を参照。P3 / P4 は [netomox_exp_integration](netomox_exp_integration.md)(実装と playground での結合確認まで。未リリース)。最終更新: 2026-12-31。ツール名は `topolint`。
 
 ## 1. 目的
 
@@ -123,6 +123,11 @@ P3 / P4 の詳細は [netomox_exp_integration](netomox_exp_integration.md)。
 - **契約テストの範囲**: 対象は netomox のみ。`firewall-policy-parser` や `model-conductor` が作るJSONは、P4のPOST時チェックで検出する。
 - **依存**: netomox は `topolint` のテスト時だけの依存にする。netomox 本体に実行時依存は足さない。
 - **版管理**: YANGの `revision`、gemの版、対応する netomox の版の対応表を持つ。netomox-exp では Gemfile で版を固定する(`Gemfile.lock` はイメージに入らない)。
+
+  | gem | YANG の `revision` | netomox |
+  |---|---|---|
+  | 0.1.1(未公開) | 2026-12-31 | v0.15.1 |
+
 - **属性を追加する手順**: YANG → netomox の DSL と Topology → fixture と契約テスト → 両方をリリース → netomox-exp の版を更新。
 - **試験中の属性**: 本体に入る予定なら、最初から `mddo-topology` の開発ブランチに置く。別モジュールにすると、正式化でJSONのプレフィックスが変わる。別モジュールは利用者固有の拡張に限る。
 - **形式の変更**: YANGは現在の netomox の出力形式だけを定義する。旧形式の読み込みは netomox の `convert` に任せ、古いデータは再生成してから検証する。
@@ -161,7 +166,7 @@ P2 は層ごとに分けて進める。
 - [x] layer3 の `firewall` / `fhrp`: 契約テストの除外はなくなった。`mddo-fw` の layer3 は node直下の `flag`(6章)だけがエラー
 - [x] L1、L2: `mddo-fw` / `mddo-bgp` / `mddo-ospf` / `mddo-mregnw` の `original_asis` でエラーなし。`switchport-mode` と `encapsulation` の enum は Batfish の定義を小文字にしたもの(netomox-exp がそのまま出力する)。`os-type` は netomox に定義がないため文字列
 - [x] OSPF area: 実データの OSPF ネットワークはエラーなし。`neighbor` の `ip-address` はプレフィックス長付き。`redistribute` のリストキーは `protocol`(netomox-exp は重複を除かないので、重複するとエラー(8章)。実データでは未発生)。`identifier` はドット区切りの文字列だけ(整数の `0` はエラー)。`process-id` は数値か文字列
-- [x] BGP proc、BGP AS: リストキーは `policy` / `statements` / `prefix-set` / `community-set` が `name`、`prefixes` が `prefix`、`communities` が `community`、`as-path-set` が `group-name`、`as-path` が `name`。`actions` と `conditions` は1キーのオブジェクトの順序付きリストでキーがないため `config false`。実データのエラーは、整数の `statements/name`(`mddo-bgp`)と `null`(`mddo-mregnw`)(8章)。BGP の層がある実データは `mddo-bgp` と `mddo-mregnw` だけで(`mddo-ospf` にはない)、どちらもエラーが残る。`default`(policy)と `length`(route-filter)は、欠けると netomox の読み込みが例外になるため必須。route-filter の `prefix`、community の `action` / `name`、`asn` は、欠落を検出するためにスキーマで必須にした(`""` / `-1` は許容)
+- [x] BGP proc、BGP AS: リストキーは `policy` / `statements` / `prefix-set` / `community-set` が `name`、`prefixes` が `prefix`、`communities` が `community`、`as-path-set` が `group-name`、`as-path` が `name`。`actions` と `conditions` は1キーのオブジェクトの順序付きリストでキーがないため `config false`。実データのエラーは、整数の `statements/name`(`mddo-bgp`)と `null`(`mddo-mregnw`。`mddo-bgp` も再生成した直後は出る)(8章)。BGP の層がある実データは `mddo-bgp` と `mddo-mregnw` だけで(`mddo-ospf` にはない)、どちらもエラーが残る。`default`(policy)と `length`(route-filter)は、欠けると netomox の読み込みが例外になるため必須。route-filter の `prefix`、community の `action` / `name`、`asn` は、欠落を検出するためにスキーマで必須にした(`""` / `-1` は許容)
 
 「全層の契約テストと実データ確認が通る」のうち、実データ確認は `flag`(6章)と8章の BGP の2件が残っている。
 
