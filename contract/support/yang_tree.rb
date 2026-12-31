@@ -10,11 +10,12 @@ module YangTree
   def mddo_paths
     stack = [] # [column, name] of ancestors
     output.lines.filter_map do |line|
-      match = line.match(/\+--(?:rw|ro) (?:(?<prefix>[\w-]+):)?(?<name>[\w-]+)/)
+      match = line.match(/\+--(?:(?:rw|ro) (?:\(|(?:(?<prefix>[\w-]+):)?(?<name>[\w-]+))|:\()/)
       next unless match
 
       column = match.begin(0)
       stack.pop while stack.any? && stack.last.first >= column
+      # choice and case (names in parentheses) do not appear in data
       next unless match[:prefix] == 'mddo'
 
       stack.push([column, match[:name]])

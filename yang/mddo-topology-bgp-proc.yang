@@ -1,0 +1,222 @@
+submodule mddo-topology-bgp-proc {
+  yang-version 1.1;
+  belongs-to mddo-topology { prefix mddo; }
+
+  import ietf-network { prefix nw; }
+  import ietf-network-topology { prefix nt; }
+  import ietf-inet-types { prefix inet; }
+
+  description
+    "BGP process attributes, in the format which netomox writes. \"\" and -1 are netomox default values.";
+
+  revision 2026-12-31;
+
+  typedef bgp-address {
+    type union {
+      type inet:ip-address;
+      type string { length "0"; }
+    }
+  }
+
+  typedef prefix-length-or-unset {
+    type union {
+      type uint8 { range "0..128"; }
+      type int32 { range "-1"; }
+    }
+  }
+
+  // NOTE: netomox requires `default` (of policy) and `length` (of route-filter) when it reads data.
+  // They are presence containers with `must`, to be mandatory even if they are empty.
+
+  // NOTE: actions and conditions are ordered lists of one-key objects. They have no key,
+  // and a list without key must be `config false` in YANG.
+  grouping policy-actions {
+    list actions {
+      config false;
+      choice action {
+        mandatory true;
+        leaf apply { type string; }
+        leaf target {
+          type union {
+            type enumeration { enum accept; enum reject; enum "next term"; enum "next policy"; }
+            type string { length "0"; }
+          }
+        }
+        container community {
+          presence "community action";
+          leaf action {
+            mandatory true;
+            type union {
+              type enumeration { enum set; enum add; enum delete; }
+              type string { length "0"; }
+            }
+          }
+          leaf name { type string; mandatory true; }
+        }
+        leaf next-hop { type string; }
+        leaf local-preference { type uint32-or-unset; }
+        leaf metric { type uint32-or-unset; }
+        list as-path-prepend {
+          leaf asn { type uint32-or-unset; mandatory true; }
+          leaf repeat { type uint32; }
+        }
+      }
+    }
+  }
+
+  grouping policy-conditions {
+    list conditions {
+      config false;
+      choice condition {
+        mandatory true;
+        leaf protocol { type string; }
+        leaf rib { type string; }
+        container route-filter {
+          presence "route filter";
+          must "mddo:length" { error-message "route-filter requires length"; }
+          container length {
+            presence "prefix length range";
+            leaf min { type prefix-length-or-unset; }
+            leaf max { type prefix-length-or-unset; }
+          }
+          leaf match-type { type match-type; }
+          leaf prefix { type ip-with-length; mandatory true; }
+        }
+        leaf policy { type string; }
+        leaf as-path-group { type string; }
+        leaf-list community { type string; }
+        leaf prefix-list { type string; }
+        container prefix-list-filter {
+          presence "prefix list filter";
+          leaf match-type { type match-type; }
+          leaf prefix-list { type string; }
+        }
+      }
+    }
+  }
+
+  typedef match-type {
+    type union {
+      type enumeration {
+        enum exact;
+        enum orlonger;
+        enum longer;
+        enum upto;
+        enum prefix-length-range;
+        enum through;
+        enum address-mask;
+      }
+      type string { length "0"; }
+    }
+  }
+
+  augment "/nw:networks/nw:network/nw:network-types" {
+    container bgp-proc-network { presence "mddo bgp proc network"; }
+  }
+
+  augment "/nw:networks/nw:network" {
+    when "nw:network-types/mddo:bgp-proc-network";
+    container bgp-proc-network-attributes {
+      leaf name { type string; }
+      leaf-list flag { type string; }
+    }
+  }
+
+  augment "/nw:networks/nw:network/nw:node" {
+    when "../nw:network-types/mddo:bgp-proc-network";
+    container bgp-proc-node-attributes {
+      leaf router-id { type bgp-address; }
+      leaf confederation-id { type uint32-or-unset; }
+      leaf-list confederation-member { type uint32; }
+      leaf route-reflector { type boolean; }
+      leaf-list peer-group { type string; }
+      list policy {
+        key "name";
+        must "mddo:default" { error-message "policy requires default"; }
+        leaf name { type string; }
+        container default {
+          presence "default statement";
+          uses policy-actions;
+        }
+        list statements {
+          key "name";
+          ordered-by user;
+          leaf name { type string; }
+          leaf if {
+            type enumeration { enum if; enum elseif; enum else; }
+          }
+          uses policy-conditions;
+          uses policy-actions;
+        }
+      }
+      list prefix-set {
+        key "name";
+        leaf name { type string; }
+        list prefixes {
+          key "prefix";
+          leaf prefix { type ip-with-length; }
+        }
+      }
+      list as-path-set {
+        key "group-name";
+        leaf group-name { type string; }
+        list as-path {
+          key "name";
+          leaf name { type string; }
+          choice match {
+            mandatory true;
+            leaf pattern { type string; }
+            container length {
+              presence "as path length";
+              leaf min { type uint32; }
+              leaf max { type uint32; }
+              leaf eq { type uint32; }
+            }
+          }
+        }
+      }
+      list community-set {
+        key "name";
+        leaf name { type string; }
+        list communities {
+          key "community";
+          leaf community { type string; }
+        }
+      }
+      leaf-list redistribute { type string; }
+      leaf-list flag { type string; }
+    }
+  }
+
+  augment "/nw:networks/nw:network/nw:node/nt:termination-point" {
+    when "../../nw:network-types/mddo:bgp-proc-network";
+    container bgp-proc-termination-point-attributes {
+      leaf local-as { type uint32-or-unset; }
+      leaf local-ip { type bgp-address; }
+      leaf remote-as { type uint32-or-unset; }
+      leaf remote-ip { type bgp-address; }
+      leaf description { type string; }
+      leaf confederation { type uint32-or-unset; }
+      leaf route-reflector-client { type boolean; }
+      leaf cluster-id { type bgp-address; }
+      leaf peer-group { type string; }
+      leaf-list import-policy { type string; }
+      leaf-list export-policy { type string; }
+      container timer {
+        leaf connect-retry { type uint32; }
+        leaf hold-time { type uint32; }
+        leaf keepalive-interval { type uint32; }
+        leaf minimum-advertisement-interval { type uint32; }
+        leaf restart-time { type int32 { range "-1..max"; } }
+      }
+      leaf-list flag { type string; }
+    }
+  }
+
+  augment "/nw:networks/nw:network/nt:link" {
+    when "../nw:network-types/mddo:bgp-proc-network";
+    container bgp-proc-link-attributes {
+      description "No attributes.";
+    }
+  }
+}

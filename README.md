@@ -2,7 +2,7 @@
 
 [ool-mddo](https://github.com/ool-mddo) のトポロジデータ(RFC 8345 を拡張した JSON)を、YANG スキーマで検証するツール。
 
-**状態: 開発中。layer1、layer2、layer3(`firewall` / `fhrp` を含む)、OSPF area と `networks-attributes` を検証できる。** BGP の層は未定義。
+**状態: 開発中。layer1、layer2、layer3(`firewall` / `fhrp` を含む)、OSPF area、BGP proc、BGP AS と `networks-attributes` を検証できる。**
 
 ## このリポジトリが持つもの
 

@@ -31,6 +31,13 @@ submodule mddo-topology-common {
     description "IP address with prefix length.";
   }
 
+  typedef uint32-or-unset {
+    type union {
+      type uint32;
+      type int32 { range "-1"; } // netomox default value
+    }
+  }
+
   augment "/nw:networks" {
     container networks-attributes {
       leaf-list flag { type string; }

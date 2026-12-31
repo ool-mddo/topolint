@@ -5,7 +5,7 @@ require_relative 'support/yang_tree'
 # names of the top level containers which have a contract spec
 COVERED_BY_CONTRACT = [
   'networks-attributes',
-  *%w[l1 l2 l3 ospf-area].flat_map do |layer|
+  *%w[l1 l2 l3 ospf-area bgp-proc bgp-as].flat_map do |layer|
     ["#{layer}-network", *%w[network node termination-point link].map { |t| "#{layer}-#{t}-attributes" }]
   end
 ].freeze
