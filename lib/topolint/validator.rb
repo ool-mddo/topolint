@@ -19,7 +19,13 @@ module Topolint
     # a log entry of yanglint may have several lines (e.g. union type errors)
     LOG_HEAD = /^(?=libyang (?:err|warn)|YANGLINT\[)/
     # e.g. `libyang err : Invalid value. (/ietf-network:networks/network) (line 1)`
-    LOG_ENTRY = %r{\Alibyang (?<severity>err|warn)\s*:\s*(?<message>.*?)(?:\s*\((?<path>/.*?)\))?(?:\s*\(line \d+\))?\s*\z}m
+    # NOTE: a message may contain `(/` (patterns of types) and a list key in the path may too,
+    #   so the path is recognized by its head `/module-name:`.
+    LOG_ENTRY = %r{\A
+      libyang\ (?<severity>err|warn)\s*:\s*
+      (?<message>.*?)
+      (?:\s*\((?<path>/[\w.-]+:.*?)\))?
+      (?:\s*\(line\ \d+\))?\s*\z}mx
 
     # @param [Array<String>] extra_modules YANG files of user extensions
     # @param [String] yanglint Path of the yanglint command

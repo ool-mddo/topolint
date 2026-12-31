@@ -8,7 +8,7 @@ related:
 
 # topolint 計画: トポロジデータのYANGスキーマ検証
 
-状態: P1 と P2 の L1〜L3 は実装済み。次は P2 の OSPF area。最終更新: 2026-12-31。ツール名は `topolint`。
+状態: P1 と、P2 の L1〜L3・OSPF area は実装済み。次は P2 の BGP proc / BGP AS。最終更新: 2026-12-31。ツール名は `topolint`。
 
 ## 1. 目的
 
@@ -113,7 +113,8 @@ topolint/
   1. netomox→YANG: 全属性を埋めたDSLの fixture を出力し、厳格検証する
   2. YANG→netomox: YANGに適合するJSONを読み込んで再出力し、消えたキーを検出する
   3. 網羅性: YANGの全ノードと netomox の全キーが fixture に現れることを確認する
-- キー一覧は、YANG側は `pyang -f tree`、netomox側は `to_data` で取れる(L3 nodeで確認)。`firewall` のように空だと出力されないキーがあるため、fixture はすべて埋める。
+- キー一覧は、YANG側は `yanglint -f tree`(`contract/support/yang_tree.rb`)、netomox側は属性クラスの属性表から取る。
+- 層を追加するときは、層の契約テストと、`contract/schema_spec.rb` の対象一覧を追加する。`firewall` のように空だと出力されないキーがあるため、fixture はすべて埋める。
 - **T1までの運用**: 属性を追加するときは、netomox の開発ブランチを指定して契約テストを手動で実行する(リリース後にずれが見つかるのを避ける)。
 - **契約テストの範囲**: 対象は netomox のみ。`firewall-policy-parser` や `model-conductor` が作るJSONは、P4のPOST時チェックで検出する。
 - **依存**: netomox は `topolint` のテスト時だけの依存にする。netomox 本体に実行時依存は足さない。
@@ -126,7 +127,8 @@ topolint/
 
 - 空の既定値(D6)を許容する。例: `node-type: ""` は素直な enum では落ちる。
 - 複数の形があるリスト(BGPポリシーの条件やアクション)は `choice` で表現できる。キーのないリストや値が重複する leaf-list は `config false` が必要。単独の小さなモデルで確認しただけで、augment 内と実データでは未確認。
-- 型が揺れる値(OSPF area の `identifier` など)は `union` を検討する。
+- 型が揺れる値は `union` にする(`process-id` など)。OSPF area の `identifier` は現状ドット区切りの文字列だけ(T5)。
+- netomox-exp がプレフィックス長付きで出力するアドレスがある(OSPF の `neighbor` の `ip-address`)。型は実データと生成コードで確認する。
 
 ## 5. 進め方
 
@@ -154,7 +156,7 @@ P2 は層ごとに分けて進める。
 
 - [x] layer3 の `firewall` / `fhrp`: 契約テストの除外はなくなった。`mddo-fw` の layer3 は node直下の `flag`(6章)だけがエラー
 - [x] L1、L2: `mddo-fw` / `mddo-bgp` / `mddo-ospf` / `mddo-mregnw` の `original_asis` でエラーなし。`switchport-mode` と `encapsulation` の enum は Batfish の定義を小文字にしたもの(netomox-exp がそのまま出力する)。`os-type` は netomox に定義がないため文字列
-- [ ] OSPF area
+- [x] OSPF area: 実データの OSPF ネットワークはエラーなし。`neighbor` の `ip-address` はプレフィックス長付き。`redistribute` のリストキーは `protocol`(netomox-exp は重複を除かないので、重複するとエラー(8章)。実データでは未発生)。`identifier` はドット区切りの文字列だけ(整数の `0` はエラー)。`process-id` は数値か文字列
 - [ ] BGP proc、BGP AS
 
 `firewall.pair` は netomox が生の Hash のまま保持するため、netomox との契約テストではキー名を検証できない。YANG のキー名の根拠は `playground/docs/firewall_node_attributes.md`(実データとも一致)。
@@ -176,7 +178,7 @@ D11〜D13 の補足:
 
 ## 7. TODO
 
-[schema_followups](../todo/schema_followups.md) に記録する(T1: netomox の CI への契約テスト追加、T2: 空の既定値の見直し、T3: 属性表の一本化)。
+[schema_followups](../todo/schema_followups.md) に記録する(T1: netomox の CI への契約テスト追加、T2: 空の既定値の見直し、T3: 属性表の一本化、T4: netomox の `firewall.pair` 用クラスのキー名、T5: OSPF area の `identifier` の型)。
 
 ## 8. 未決定・未確認
 
@@ -185,9 +187,10 @@ D11〜D13 の補足:
 - FHRP の `Source_Address` が空の場合、netomox-exp は `source-address: null` を出力し、エラーになる(実際に空になるかは未確認)
 - `firewall.pair` は片側だけでも通るが、netomox-exp の containerlab 変換は `secondary` を前提にしている(コードを読んだ判断)
 - netomox-exp の `node_prefixes_at_l3_node` は interface ごとに network address の `prefix` を作り、重複を除かない。同じ node の2つの interface が同じサブネットにあるとスキーマエラーになるので、netomox-exp 側で重複を除く(コードを読んだ判断で、実データでは未発生)
+- netomox-exp の `ospf_redistribute_protocols` は、同じ protocol を重複して返すことがあり(複数の export policy、または1つの policy 内の複数の If)、条件の組み合わせによっては `null` も返す。どちらもスキーマエラーになるので、netomox-exp 側で除く(`compact` と `uniq`。実データでは未発生、Batfish が `null` になる形を出すかは未確認)
 - netomox-exp の `yang/` を `topolint` へ移すか、重複を残すか
 - 参照整合性を `deviation` で厳格化するか、既存の verify に任せるだけにするか(現状の案は後者)
-- OSPF、BGP の層の実データ検証
+- BGP の層の実データ検証
 
 ## 参考
 

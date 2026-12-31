@@ -11,11 +11,12 @@ module mddo-topology {
   include mddo-topology-l1;
   include mddo-topology-l2;
   include mddo-topology-l3;
+  include mddo-topology-ospf-area;
 
   description
     "ool-mddo extensions of RFC 8345. This module is the source of truth of the external JSON format.";
 
   revision 2026-12-31 {
-    description "networks, layer1, layer2 and layer3 attributes";
+    description "networks, layer1, layer2, layer3 and ospf-area attributes";
   }
 }

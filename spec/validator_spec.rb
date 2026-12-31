@@ -34,6 +34,18 @@ RSpec.describe Topolint::Validator do
     expect(messages(data)).to include('l3-node-attributes/node-type', 'Invalid union value "router"')
   end
 
+  it 'reports the path of an error whose message contains patterns' do
+    node['mddo-topology:l3-node-attributes']['prefix'] = [{ 'prefix' => 'bad' }]
+    paths = validator.validate(data).messages.map(&:path)
+    expect(paths).to all(match(%r{\A/ietf-network:networks/network.*/prefix(/prefix)?\z}))
+  end
+
+  it 'reports the whole path even if a list key contains a parenthesis' do
+    node['node-id'] = 'a (/b)'
+    node['unknown'] = 1
+    expect(validator.validate(data).messages.first.path).to start_with('/ietf-network:networks/').and include('a (/b)')
+  end
+
   it 'rejects data without networks key' do
     expect(validator.validate({ 'networks' => {} })).not_to be_valid
     expect(validator.validate([])).not_to be_valid

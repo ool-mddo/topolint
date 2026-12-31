@@ -5,7 +5,7 @@
 **topolint** は、ool-mddo のトポロジデータ(RFC 8345 を拡張した JSON)を YANG スキーマで検証するツール。
 YANG モデル、検証ライブラリと CLI、netomox との契約テストをこのリポジトリで持つ。
 
-現状は layer1〜3 と `networks-attributes` まで実装済みで、P2(OSPF、BGP)を進めている。設計・決定事項・進め方は
+現状は layer1〜3、OSPF area と `networks-attributes` まで実装済みで、P2(BGP)を進めている。設計・決定事項・進め方は
 [docs/work/plans/topology_schema_validation.md](docs/work/plans/topology_schema_validation.md) を参照。
 
 ## 守ること(決定事項の要点)
@@ -29,6 +29,8 @@ exe/topolint --network layer3 topology.json
 ```
 
 `yanglint` が PATH にない場合は `TOPOLINT_YANGLINT` で指定する。Dockerfile は netomox-exp と同じベースイメージ。
+
+層(submodule)を追加するときは、`yang/mddo-topology.yang` の `include`、`contract/` の契約テストと `schema_spec.rb` の対象一覧、`spec/` の制約テストをあわせて追加する。型は netomox の定義だけでなく、netomox-exp の生成コードと実データで確認する。
 
 ## YANG ツールの注意
 
