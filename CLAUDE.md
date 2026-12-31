@@ -5,7 +5,7 @@
 **topolint** は、ool-mddo のトポロジデータ(RFC 8345 を拡張した JSON)を YANG スキーマで検証するツール。
 YANG モデル、検証ライブラリと CLI、netomox との契約テストをこのリポジトリで持つ。
 
-現状は layer3 と `networks-attributes` まで実装済みで、P2(残りの層)を進めている。設計・決定事項・進め方は
+現状は layer1〜3 と `networks-attributes` まで実装済みで、P2(OSPF、BGP)を進めている。設計・決定事項・進め方は
 [docs/work/plans/topology_schema_validation.md](docs/work/plans/topology_schema_validation.md) を参照。
 
 ## 守ること(決定事項の要点)

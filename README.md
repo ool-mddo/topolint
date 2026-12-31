@@ -2,7 +2,7 @@
 
 [ool-mddo](https://github.com/ool-mddo) のトポロジデータ(RFC 8345 を拡張した JSON)を、YANG スキーマで検証するツール。
 
-**状態: 開発中。layer3(`firewall` / `fhrp` を含む)と `networks-attributes` を検証できる。** ほかの層は未定義。
+**状態: 開発中。layer1、layer2、layer3(`firewall` / `fhrp` を含む)と `networks-attributes` を検証できる。** OSPF と BGP の層は未定義。
 
 ## このリポジトリが持つもの
 
@@ -19,7 +19,7 @@
 
 ```bash
 exe/topolint topology.json
-exe/topolint --network layer3 topology.json    # 指定したネットワークだけを検証(複数指定可)
+exe/topolint -n layer1 -n layer2 -n layer3 topology.json    # 指定したネットワークだけを検証
 exe/topolint --yang my-extension.yang --format json topology.json
 ```
 

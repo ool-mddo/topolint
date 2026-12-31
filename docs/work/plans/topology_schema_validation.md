@@ -8,7 +8,7 @@ related:
 
 # topolint 計画: トポロジデータのYANGスキーマ検証
 
-状態: P1 と P2 の layer3 は実装済み。次は P2 の L1、L2。最終更新: 2026-12-31。ツール名は `topolint`。
+状態: P1 と P2 の L1〜L3 は実装済み。次は P2 の OSPF area。最終更新: 2026-12-31。ツール名は `topolint`。
 
 ## 1. 目的
 
@@ -70,7 +70,7 @@ YANGを正本にするのは、`firewall-policy-parser` や `model-conductor` �
   - `mddo-ospf`: エラーなし
   - `mddo-fw`: `fhrp` と `firewall` は仮YANGに未定義。node直下の `flag` はプレフィックスがなく、RFC 7951 上の逸脱
   - `mddo-bgp`: エラー668件はすべて `_diff_state_`(network、node、termination-point、link、属性など)。取り除くとエラーなし
-- layer3 以外の層は未検証。
+- この時点では layer3 以外の層は未検証(L1、L2 は P2 で確認した。5章)。
 
 - netomox-exp の `yang/` には、RFC系のYANG(上の3モジュールを含む)と `topol23.jsonschema` / `.jtox` がある。mddo の拡張は定義されていない。
 
@@ -153,7 +153,7 @@ node直下の `flag` の修正(6章)は、P1 と並行して進められる。�
 P2 は層ごとに分けて進める。
 
 - [x] layer3 の `firewall` / `fhrp`: 契約テストの除外はなくなった。`mddo-fw` の layer3 は node直下の `flag`(6章)だけがエラー
-- [ ] L1、L2
+- [x] L1、L2: `mddo-fw` / `mddo-bgp` / `mddo-ospf` / `mddo-mregnw` の `original_asis` でエラーなし。`switchport-mode` と `encapsulation` の enum は Batfish の定義を小文字にしたもの(netomox-exp がそのまま出力する)。`os-type` は netomox に定義がないため文字列
 - [ ] OSPF area
 - [ ] BGP proc、BGP AS
 
@@ -187,7 +187,7 @@ D11〜D13 の補足:
 - netomox-exp の `node_prefixes_at_l3_node` は interface ごとに network address の `prefix` を作り、重複を除かない。同じ node の2つの interface が同じサブネットにあるとスキーマエラーになるので、netomox-exp 側で重複を除く(コードを読んだ判断で、実データでは未発生)
 - netomox-exp の `yang/` を `topolint` へ移すか、重複を残すか
 - 参照整合性を `deviation` で厳格化するか、既存の verify に任せるだけにするか(現状の案は後者)
-- layer3 以外の層の実データ検証
+- OSPF、BGP の層の実データ検証
 
 ## 参考
 

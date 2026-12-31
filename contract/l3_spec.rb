@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require 'netomox'
-require_relative 'support/yang_tree'
+require_relative 'support/contract_helpers'
 
 # netomox keeps `firewall.pair` as a raw hash, so its keys cannot be compared with netomox classes.
 # NOTE: a round trip through netomox cannot check these key names either (any key is kept).
@@ -9,20 +9,11 @@ require_relative 'support/yang_tree'
 RAW_IN_NETOMOX = 'l3-node-attributes/firewall/pair/'
 
 RSpec.describe 'contract between mddo-topology (layer3) and netomox' do
+  include ContractHelpers
+
   let(:validator) { Topolint::Validator.new }
   let(:fixture) { JSON.parse(File.read(File.join(__dir__, 'fixtures/l3_full.json'))) }
-  let(:yang_paths) { YangTree.mddo_paths - ['l3-network'] }
-
-  # attribute class of netomox for the key (e.g. "l3-node-attributes")
-  def klass_of(owner, name)
-    owner::ATTR_KEY_KLASS_LIST.find { |a| a[:key] == "mddo-topology:#{name}" }.fetch(:klass)
-  end
-
-  def netomox_keys(klass)
-    attribute = klass.new({}, 'contract-test')
-    table = attribute.instance_variable_get(:@attr_table)
-    attribute.keys.map { |key| table.ext_of(key) }
-  end
+  let(:yang_paths) { YangTree.mddo_paths.grep(/\A(l3|networks)-/) - ['l3-network'] }
 
   def netomox_classes
     topology = Netomox::Topology
@@ -40,22 +31,6 @@ RSpec.describe 'contract between mddo-topology (layer3) and netomox' do
       'l3-termination-point-attributes' => klass_of(topology::TermPoint, 'l3-termination-point-attributes'),
       'l3-link-attributes' => klass_of(topology::Link, 'l3-link-attributes')
     }
-  end
-
-  # paths of the keys in the data which belong to mddo attributes
-  def data_paths(data, path = nil)
-    case data
-    when Array then data.flat_map { |v| data_paths(v, path) }
-    when Hash
-      data.flat_map do |key, value|
-        name = key.delete_prefix('mddo-topology:')
-        child = if path then "#{path}/#{key}"
-                elsif name != key then name
-                end
-        [child, *data_paths(value, child)].compact
-      end
-    else []
-    end
   end
 
   it 'defines the same keys as netomox' do

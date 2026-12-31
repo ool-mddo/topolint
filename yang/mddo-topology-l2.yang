@@ -1,0 +1,73 @@
+submodule mddo-topology-l2 {
+  yang-version 1.1;
+  belongs-to mddo-topology { prefix mddo; }
+
+  import ietf-network { prefix nw; }
+  import ietf-network-topology { prefix nt; }
+
+  description "Layer2 attributes.";
+
+  revision 2026-12-31;
+
+  augment "/nw:networks/nw:network/nw:network-types" {
+    container l2-network { presence "mddo layer2 network"; }
+  }
+
+  augment "/nw:networks/nw:network" {
+    when "nw:network-types/mddo:l2-network";
+    container l2-network-attributes {
+      leaf name { type string; }
+      leaf-list flag { type string; }
+    }
+  }
+
+  augment "/nw:networks/nw:network/nw:node" {
+    when "../nw:network-types/mddo:l2-network";
+    container l2-node-attributes {
+      leaf name { type string; }
+      leaf vlan-id { type uint16 { range "0..4094"; } } // 0: no VLAN (also netomox default value)
+      leaf-list flag { type string; }
+    }
+  }
+
+  augment "/nw:networks/nw:network/nw:node/nt:termination-point" {
+    when "../../nw:network-types/mddo:l2-network";
+    container l2-termination-point-attributes {
+      leaf description { type string; }
+      // values of Batfish SwitchportEncapsulationType and SwitchportMode in lower case
+      // (batfish: projects/common/src/main/java/org/batfish/datamodel/)
+      // "": netomox-exp writes it as encapsulation of ports other than trunk (also netomox default value)
+      leaf encapsulation {
+        type union {
+          type enumeration { enum dot1q; enum isl; enum negotiate; }
+          type string { length "0"; }
+        }
+      }
+      leaf switchport-mode {
+        type union {
+          type enumeration {
+            enum access;
+            enum dot1q_tunnel;
+            enum dynamic_auto;
+            enum dynamic_desirable;
+            enum fex_fabric;
+            enum monitor;
+            enum none;
+            enum tap;
+            enum tool;
+            enum trunk;
+          }
+          type string { length "0"; }
+        }
+      }
+      leaf-list flag { type string; }
+    }
+  }
+
+  augment "/nw:networks/nw:network/nt:link" {
+    when "../nw:network-types/mddo:l2-network";
+    container l2-link-attributes {
+      description "No attributes.";
+    }
+  }
+}

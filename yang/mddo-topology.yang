@@ -8,12 +8,14 @@ module mddo-topology {
   import ietf-inet-types { prefix inet; }
 
   include mddo-topology-common;
+  include mddo-topology-l1;
+  include mddo-topology-l2;
   include mddo-topology-l3;
 
   description
     "ool-mddo extensions of RFC 8345. This module is the source of truth of the external JSON format.";
 
   revision 2026-12-31 {
-    description "networks attributes and basic layer3 attributes";
+    description "networks, layer1, layer2 and layer3 attributes";
   }
 }
