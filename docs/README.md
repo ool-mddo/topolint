@@ -11,6 +11,7 @@
 | topic | spec (現行仕様) | plan | investigation | todo |
 |---|---|---|---|---|
 | `schema-validation` (YANGスキーマ検証) | [architecture](architecture.md) | [topology_schema_validation](plans/topology_schema_validation.md)、[netomox_exp_integration](plans/netomox_exp_integration.md) | | [schema_followups](todo/schema_followups.md) |
+| `release` (gem の作成とリリース) | [release](release.md) | | | |
 
 ## 運用ルール
 
