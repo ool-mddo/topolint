@@ -18,6 +18,9 @@ module mddo-topology {
   description
     "ool-mddo extensions of RFC 8345. This module is the source of truth of the external JSON format.";
 
+  revision 2027-01-01 {
+    description "match-type/length of prefix-set, and origin action of bgp-policy";
+  }
   revision 2026-12-31 {
     description "networks, layer1, layer2, layer3, ospf-area, bgp-proc and bgp-as attributes";
   }

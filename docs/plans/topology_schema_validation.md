@@ -127,6 +127,7 @@ P3 / P4 の詳細は [netomox_exp_integration](netomox_exp_integration.md)。
   | gem | YANG の `revision` | netomox |
   |---|---|---|
   | 0.1.1 | 2026-12-31 | v0.15.1 |
+  | 0.2.0 (未公開) | 2027-01-01 | v0.16.0 (未公開) |
 
 - **属性を追加する手順**: YANG → netomox の DSL と Topology → fixture と契約テスト → 両方をリリース → netomox-exp の版を更新。
 - **試験中の属性**: 本体に入る予定なら、最初から `mddo-topology` の開発ブランチに置く。別モジュールにすると、正式化でJSONのプレフィックスが変わる。別モジュールは利用者固有の拡張に限る。
@@ -166,7 +167,7 @@ P2 は層ごとに分けて進める。
 - [x] layer3 の `firewall` / `fhrp`: 契約テストの除外はなくなった。`mddo-fw` の layer3 は node直下の `flag`(6章)だけがエラー
 - [x] L1、L2: `mddo-fw` / `mddo-bgp` / `mddo-ospf` / `mddo-mregnw` の `original_asis` でエラーなし。`switchport-mode` と `encapsulation` の enum は Batfish の定義を小文字にしたもの(netomox-exp がそのまま出力する)。`os-type` は netomox に定義がないため文字列
 - [x] OSPF area: 実データの OSPF ネットワークはエラーなし。`neighbor` の `ip-address` はプレフィックス長付き。`redistribute` のリストキーは `protocol`(netomox-exp は重複を除かないので、重複するとエラー(8章)。実データでは未発生)。`identifier` はドット区切りの文字列だけ(整数の `0` はエラー)。`process-id` は数値か文字列
-- [x] BGP proc、BGP AS: リストキーは `policy` / `statements` / `prefix-set` / `community-set` が `name`、`prefixes` が `prefix`、`communities` が `community`、`as-path-set` が `group-name`、`as-path` が `name`。`actions` と `conditions` は1キーのオブジェクトの順序付きリストでキーがないため `config false`。実データのエラーは、整数の `statements/name`(`mddo-bgp`)と `null`(`mddo-mregnw`。`mddo-bgp` も再生成した直後は出る)(8章)。BGP の層がある実データは `mddo-bgp` と `mddo-mregnw` だけで(`mddo-ospf` にはない)、どちらもエラーが残る。`default`(policy)と `length`(route-filter)は、欠けると netomox の読み込みが例外になるため必須。route-filter の `prefix`、community の `action` / `name`、`asn` は、欠落を検出するためにスキーマで必須にした(`""` / `-1` は許容)
+- [x] BGP proc、BGP AS: リストキーは `policy` / `statements` / `prefix-set` / `community-set` が `name`、`communities` が `community`、`as-path-set` が `group-name`、`as-path` が `name`。`actions` と `conditions` は1キーのオブジェクトの順序付きリストでキーがないため `config false`。`prefixes` も 0.2.0 からキーがない(D13 の例外)。実データのエラーは、整数の `statements/name`(`mddo-bgp`)と `null`(`mddo-mregnw`。`mddo-bgp` も再生成した直後は出る)(8章)。BGP の層がある実データは `mddo-bgp` と `mddo-mregnw` だけで(`mddo-ospf` にはない)、どちらもエラーが残る。`default`(policy)と `length`(route-filter)は必須(netomox 0.15.1 以前は、欠けると読み込みが例外になる)。route-filter の `prefix`、community の `action` / `name`、`asn` は、欠落を検出するためにスキーマで必須にした(`""` / `-1` は許容)
 
 「全層の契約テストと実データ確認が通る」のうち、実データ確認は `flag`(6章)と8章の BGP の2件が残っている。
 
@@ -175,6 +176,7 @@ P2 は層ごとに分けて進める。
 D11〜D13 の補足:
 
 - `prefix` の重複は文字列の完全一致で判定する(実データの `prefix` はすべて network address の形式)。
+- D13 の例外: `prefix-set` の `prefixes` は重複を検査しない(0.2.0 から)。同じ `prefix` が `match-type` / `length` 違いで現れ、指定した leaf がそろわない要素は `unique` では検出できないため、リストキーをなくした(`prefix` は `mandatory`)。
 - netomox は欠けた `action` を `""` で出力するため、`""` を認めると欠落を検出できない。firewall-policy-parser は `then { permit { ... } }` の形で `action` を出力しないことがあり、その場合はエラーになる。
 
 ## 6. node直下の `flag` の修正(D7)

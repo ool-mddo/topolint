@@ -12,7 +12,7 @@ related:
 - [ ] T1: netomox の CI に契約テストを追加する。それまで、ずれは `topolint` 側のテストでしか検出できないため、属性を追加するときは netomox の開発ブランチを指定して手動で実行する。
 - [ ] T2: netomox が空の既定値(`""`、`-1` など)を出力しないようにすることを検討し、YANG側の許容をなくす。
 - [ ] T3: `playground/docs` の属性表を、YANGから生成するか YANG への参照に置き換える。
-- [ ] T4: netomox の `firewall.pair` 用クラス(`MddoL3FirewallClusterPair` など)は使われておらず、キー名(`fabric-options`、`member-interface`、DSL の `atypical-interface`)が仕様書・実データ(`fabric_options`、`member_interfaces`、`atypical_interfaces`)と食い違う。netomox 側で削除するか直すかを決める。
+- [x] T4: netomox の `firewall.pair` 用クラス(`MddoL3FirewallClusterPair` など)は使われておらず、キー名(`fabric-options`、`member-interface`、DSL の `atypical-interface`)が仕様書・実データ(`fabric_options`、`member_interfaces`、`atypical_interfaces`)と食い違う。netomox 側で削除するか直すかを決める。 → netomox 0.16.0(未公開)で削除。
 - [ ] T5: OSPF area の `identifier` の型。現状の YANG はドット区切りの文字列(と `""`)だけを認め、整数はエラー。netomox-exp は常にドット区切りで出力するが、netomox のコメントには Cisco では整数 `0` になるとある。整数も認めるか決める。
 
 ## 検証で見つかった不具合
@@ -29,7 +29,7 @@ netomox-exp と `*-policy-parser` は、今は修正しない(2026-12-31)。保�
   - 同じ `and` 条件を複数の policy で使うと `community-set` が重複する
   - `as-path length` 条件の `as-path` がリストでなくオブジェクトになる。同じ条件を複数箇所で使うと `as-path-set` も重複する
   - as-path-set の `length le` に `name` がない
-  - `prefix-set` の `le` / `ge` 違いの prefix は、netomox を通すと重複する(netomox が `match-type` / `length` を捨てる)
+  - `prefix-set` の `le` / `ge` 違いの prefix は、netomox を通すと重複する(netomox 0.15.1 は `match-type` / `length` を捨てる。0.16.0 は保持し、YANG 0.2.0 はこのリストの重複を検査しない)
   - `prefix-set` か `as-path-set` が1つだけの設定では、parser が例外で停止する(スキーマ検証とは別の不具合)
 - [ ] T10: `bgp-policy-parser` は、statement のない policy に `"statements": "none"` を設定する(コード、未実行)
 - [ ] T11: netomox-exp の値の扱い
@@ -37,7 +37,7 @@ netomox-exp と `*-policy-parser` は、今は修正しない(2026-12-31)。保�
   - `node_prefixes_at_l3_node` は、同じ node の複数の interface が同じサブネットにあると `prefix` が重複する(コード)
   - `ospf_redistribute_protocols` は、同じ protocol の重複や `null` を返すことがある(コード)
   - FHRP の `Source_Address` が空だと `source-address: null` になる(コード)
-- [ ] T12: netomox は、policy の `default` や `route-filter` の `length` がないデータを読むと例外になる(再現)
+- [x] T12: netomox は、policy の `default` や `route-filter` の `length` がないデータを読むと例外になる(再現) → netomox 0.16.0(未公開)で修正。
 - [ ] T13: node 直下の `flag`(実データ `mddo-fw`)。修正方針は計画の6章
 - [ ] T14: model-conductor の `ns_convert` は、`table_origin` を指定して `usecase` を省略すると 500 になる(`post_init_ns_convert_table` に `nil` が渡り `empty?` で例外。再現)。`copy_to_emulated_env` の `demo_step2-1.sh` は省略している。スキーマ検査とは別の不具合
 - [ ] T15: topolint のエラーが分かりにくい(再現)。`null` が `""` と表示される。値の型違いがあると、`Mandatory choice` やキー欠落などの派生エラーが加わる
