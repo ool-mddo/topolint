@@ -6,7 +6,7 @@ require_relative 'support/contract_helpers'
 BGP_ACTIONS = [
   { apply: 'p' }, { target: 'accept' }, { target: 'next term' }, { community: { action: 'set', name: 'c' } },
   { next_hop: 'self' }, { local_preference: 200 }, { metric: 100 },
-  { as_path_prepend: [{ asn: 65_000, repeat: 3 }] }
+  { as_path_prepend: [{ asn: 65_000, repeat: 3 }] }, { origin: 'igp' }
 ].freeze
 BGP_CONDITIONS = [
   { protocol: 'bgp' }, { rib: 'inet.0' },
@@ -23,12 +23,18 @@ RSpec.describe 'contract between mddo-topology (bgp) and netomox' do
   let(:yang_paths) { YangTree.mddo_paths.grep(/\Abgp-/) - %w[bgp-proc-network bgp-as-network] }
   let(:link_paths) { %w[bgp-proc-link-attributes bgp-as-link-attributes] }
 
+  # prefixes with and without match-type/length (the same prefix can appear more than once)
+  def prefixes_data
+    [{ prefix: '10.0.0.0/8' },
+     { prefix: '10.0.0.0/8', match_type: 'prefix-length-range', length: { min: 25, max: 27 } }]
+  end
+
   def node_data
     policy = { name: 'p', default: { actions: [{ target: 'reject' }] },
                statements: [{ name: '10', if: 'if', actions: BGP_ACTIONS, conditions: BGP_CONDITIONS }] }
     { router_id: '10.0.0.1', confederation_id: 65_518, confederation_members: [65_500], route_reflector: true,
       peer_groups: ['g'], redistribute_list: ['connected'], flags: ['f'], policies: [policy],
-      prefix_sets: [{ name: 's', prefixes: [{ prefix: '10.0.0.0/8' }] }],
+      prefix_sets: [{ name: 's', prefixes: prefixes_data }],
       community_sets: [{ name: 'c', communities: [{ community: '65000:1' }] }],
       as_path_sets: [{ group_name: 'g', as_path: [{ name: 'a', pattern: '.*' },
                                                   { name: 'b', length: { min: 1, max: 2, eq: 3 } }] }] }
@@ -100,6 +106,7 @@ RSpec.describe 'contract between mddo-topology (bgp) and netomox' do
       "#{statements}/conditions/prefix-list-filter" => [t::MddoBgpPolicyConditionPLFilterBody],
       "#{node}/prefix-set" => [t::MddoBgpPrefixSet],
       "#{node}/prefix-set/prefixes" => [t::MddoBgpPrefix],
+      "#{node}/prefix-set/prefixes/length" => [t::MddoBgpPolicyConditionRFLength],
       "#{node}/as-path-set" => [t::MddoBgpAsPathSet],
       "#{node}/as-path-set/as-path" => [t::MddoBgpAsPathPattern, t::MddoBgpAsPathLength],
       "#{node}/as-path-set/as-path/length" => [t::MddoBgpAsPathLengthValue],

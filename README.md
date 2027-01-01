@@ -87,7 +87,9 @@ docker run --rm -v "$PWD":/topolint -v "$PWD/../netomox":/netomox:ro -e NETOMOX_
 GitHub Actions で次を実行する(`.github/workflows/`)。
 
 - `test.yaml`: push と pull request で、rspec(契約テストを含む)と RuboCop。netomox は固定したタグを checkout する。
-- `packages.yaml`: `main` で `lib/topolint/version.rb` が変わると、テストの後に gem を作り、GitHub Packages(`ool-mddo`)に登録する。
+- `packages.yaml`: `lib/topolint/version.rb` が変わる push で、テストの後に gem を作り、GitHub Packages(`ool-mddo`)に登録する。開発ブランチではプレリリース版、`main` では正式版を公開する。
+
+gem の版の付け方とリリースの手順は [docs/release.md](docs/release.md)(netomox と共通)。
 
 ## 開発
 

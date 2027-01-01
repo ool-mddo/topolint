@@ -1,10 +1,12 @@
 name: build and push rubygem package
 
-# publish when the version is changed on main
+# NOTE: netomox and topolint use the same workflow and release process (docs/release.md).
+#   When you change this file, change the one of the other repository too.
 on:
   push:
+    # branches only: path filters are not evaluated for tags, a tag push would publish again
     branches:
-      - main
+      - "**"
     paths:
       - "lib/topolint/version.rb"
 
@@ -22,8 +24,19 @@ jobs:
       - name: checkout
         uses: actions/checkout@v4
 
-      # same as netomox
+      # release version is published only from main, other branches publish prerelease versions
+      - name: Check the version
+        id: check
+        run: |
+          version=$(ruby -e 'require "./lib/topolint/version"; puts Topolint::VERSION')
+          if [ "$GITHUB_REF" = refs/heads/main ] || ruby -e 'exit Gem::Version.new(ARGV[0]).prerelease?' "$version"; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::$version is not a prerelease version, it is published when merged into main"
+          fi
+
       - name: Build and publish gem
+        if: steps.check.outputs.publish == 'true'
         uses: jstastny/publish-gem-to-github@master
         with:
           token: ${{ secrets.GITHUB_TOKEN }}

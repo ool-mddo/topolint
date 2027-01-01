@@ -53,7 +53,6 @@ RSpec.describe 'constraints of bgp-proc attributes' do
 
   it 'identifies sets and their entries by key' do
     {
-      'prefix-set' => ['name', 'prefixes', { 'prefix' => '10.0.0.0/8' }],
       'community-set' => ['name', 'communities', { 'community' => '65000:1' }],
       'as-path-set' => ['group-name', 'as-path', { 'name' => 'a', 'pattern' => '.*' }]
     }.each do |set_key, (key, list, entry)|
@@ -62,6 +61,30 @@ RSpec.describe 'constraints of bgp-proc attributes' do
       expect(valid?(node_attr: { set_key => [set] * 2 })).to be(false)
       expect(valid?(node_attr: { set_key => [set.merge(list => [entry] * 2)] })).to be(false)
     end
+  end
+
+  it 'does not check duplication of prefixes in a prefix-set' do
+    set = ->(prefixes) { { 'prefix-set' => [{ 'name' => 's', 'prefixes' => prefixes }] } }
+    entry = { 'prefix' => '10.0.0.0/8' }
+    expect(valid?(node_attr: set.call([entry, entry,
+                                       entry.merge('match-type' => 'exact', 'length' => {})]))).to be(true)
+    expect(valid?(node_attr: { 'prefix-set' => set.call([])['prefix-set'] * 2 })).to be(false)
+  end
+
+  it 'checks entries of a prefix-set' do
+    valid = lambda do |attr|
+      valid?(node_attr: { 'prefix-set' => [{ 'name' => 's', 'prefixes' => [attr] }] })
+    end
+    entry = { 'prefix' => '10.0.0.0/8' }
+    expect(valid.call(entry.merge('match-type' => 'upto', 'length' => { 'min' => -1, 'max' => 24 }))).to be(true)
+    expect(valid.call({ 'match-type' => 'exact' })).to be(false)
+    expect(valid.call(entry.merge('match-type' => 'other'))).to be(false)
+    expect(valid.call(entry.merge('length' => { 'max' => 129 }))).to be(false)
+  end
+
+  it 'checks values of origin actions' do
+    ['igp', 'egp', 'incomplete', ''].each { |v| expect(action('origin', v)).to be(true) }
+    expect(action('origin', 'other')).to be(false)
   end
 
   it 'requires attributes of policies' do

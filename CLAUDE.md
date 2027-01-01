@@ -61,6 +61,12 @@ exe/topolint --network layer3 topology.json
 - 実装は作業ブランチ(現在は `v0.1.2-dev`。`main` にマージしたブランチは remote で自動削除される)で行い、`main` に直接コミットしない。
 - ブランチ名にスラッシュを使わない(playground の CI がブランチ名をイメージのタグにするため)。
 
+## リリース
+
+gem の版の付け方と公開・リリースの手順は [docs/release.md](docs/release.md)。netomox と共通の手順なので、
+この手順を維持し、手順や `.github/workflows/packages.yaml` を変えるときは netomox にも同じ変更を入れる。
+開発ブランチの `version.rb` はプレリリース版 (`X.Y.Z.pre1`) にする。
+
 ## ドキュメント
 
 - `docs/` 直下と `docs/design_notes/` は現行仕様・設計、作業メモは `docs/{plans,investigations,todo}/`。

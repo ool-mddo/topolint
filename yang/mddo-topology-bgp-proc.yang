@@ -9,6 +9,7 @@ submodule mddo-topology-bgp-proc {
   description
     "BGP process attributes, in the format which netomox writes. \"\" and -1 are netomox default values.";
 
+  revision 2027-01-01;
   revision 2026-12-31;
 
   typedef bgp-address {
@@ -25,7 +26,8 @@ submodule mddo-topology-bgp-proc {
     }
   }
 
-  // NOTE: netomox requires `default` (of policy) and `length` (of route-filter) when it reads data.
+  // NOTE: `default` (of policy) and `length` (of route-filter) are required: netomox always writes them,
+  // and netomox 0.15.1 or older raises an error when it reads data without them.
   // They are presence containers with `must`, to be mandatory even if they are empty.
 
   // NOTE: actions and conditions are ordered lists of one-key objects. They have no key,
@@ -56,6 +58,12 @@ submodule mddo-topology-bgp-proc {
         leaf next-hop { type string; }
         leaf local-preference { type uint32-or-unset; }
         leaf metric { type uint32-or-unset; }
+        leaf origin {
+          type union {
+            type enumeration { enum igp; enum egp; enum incomplete; }
+            type string { length "0"; }
+          }
+        }
         list as-path-prepend {
           leaf asn { type uint32-or-unset; mandatory true; }
           leaf repeat { type uint32; }
@@ -152,9 +160,18 @@ submodule mddo-topology-bgp-proc {
       list prefix-set {
         key "name";
         leaf name { type string; }
+        // NOTE: the same prefix can appear with different match-type/length, so the list has no key
+        // (a list without key must be `config false`). Duplicated entries are not checked.
         list prefixes {
-          key "prefix";
-          leaf prefix { type ip-with-length; }
+          config false;
+          leaf prefix { type ip-with-length; mandatory true; }
+          // match-type and length are optional (e.g. junos prefix-list does not have them)
+          leaf match-type { type match-type; }
+          container length {
+            presence "prefix length range";
+            leaf min { type prefix-length-or-unset; }
+            leaf max { type prefix-length-or-unset; }
+          }
         }
       }
       list as-path-set {
