@@ -119,7 +119,7 @@ P3 / P4 の詳細は [netomox_exp_integration](netomox_exp_integration.md)。
   3. 網羅性: YANGの全ノードと netomox の全キーが fixture に現れることを確認する
 - キー一覧は、YANG側は `yanglint -f tree`(`contract/support/yang_tree.rb`)、netomox側は属性クラスの属性表から取る。
 - 層を追加するときは、層の契約テストと、`contract/schema_spec.rb` の対象一覧を追加する。`firewall` のように空だと出力されないキーがあるため、fixture はすべて埋める。
-- **T1までの運用**: 属性を追加するときは、netomox の開発ブランチを指定して契約テストを手動で実行する(リリース後にずれが見つかるのを避ける)。
+- **netomox 側の検出** (T1): netomox の CI (`contract.yaml`) が契約テストを実行する。属性を追加するときの流れは netomox の `CLAUDE.md`。
 - **契約テストの範囲**: 対象は netomox のみ。`firewall-policy-parser` や `model-conductor` が作るJSONは、P4のPOST時チェックで検出する。
 - **依存**: netomox は `topolint` のテスト時だけの依存にする。netomox 本体に実行時依存は足さない。
 - **版管理**: YANGの `revision`、gemの版、対応する netomox の版の対応表を持つ。netomox-exp では Gemfile で版を固定する(`Gemfile.lock` はイメージに入らない)。

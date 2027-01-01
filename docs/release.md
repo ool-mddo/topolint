@@ -36,3 +36,5 @@ netomox と topolint は、同じ workflow と手順で gem を作ってリリ�
 
 - netomox の版を変えるときは、`.github/workflows/test.yaml` の netomox の `ref` も更新する。
   `main` にマージする前に、netomox の正式版のタグ (`vX.Y.Z`) にする。
+- netomox の CI (`.github/workflows/contract.yaml`) は、`ref` で指定した topolint の契約テストを実行する。
+  topolint のリリース後は、netomox の次の開発ブランチでこの `ref` を topolint の正式版のタグにする。
