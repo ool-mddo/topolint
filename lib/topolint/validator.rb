@@ -29,6 +29,9 @@ module Topolint
 
     DEFAULT_TIMEOUT = 60 # seconds
 
+    # yanglint writes nothing for data without networks, but an empty text is not an XML document
+    EMPTY_XML = %(<networks xmlns="urn:ietf:params:xml:ns:yang:ietf-network"/>\n)
+
     # @param [Array<String>] extra_modules YANG files of user extensions
     # @param [String] yanglint Path of the yanglint command
     # @param [Numeric] timeout Seconds to wait for yanglint
@@ -44,14 +47,40 @@ module Topolint
     # @param [Array<String>] networks Network names to validate (all networks if empty)
     # @return [Result]
     def validate(data, networks: [])
+      process(data, networks) { |input| run(input) }
+    end
+
+    # Validate the data and convert it into XML (RFC 7950 encoding)
+    # NOTE: diff state is not included. Lists without `ordered-by user` may be reordered.
+    # @param [Hash] data Raw topology data
+    # @param [Array<String>] networks Network names to convert (all networks if empty)
+    # @return [Result] `output` has the XML text if the data is valid
+    def to_xml(data, networks: [])
+      process(data, networks) { |input| convert(input, 'xml') }
+    end
+
+    private
+
+    def process(data, networks)
       # yanglint accepts an empty object, but it is not a topology data
       return top_error unless data.is_a?(Hash) && data[Preprocessor::NETWORKS_KEY].is_a?(Hash)
 
       data = Preprocessor.select_networks(data, networks) unless networks.empty?
-      run(Preprocessor.strip_diff_state(data))
+      yield Preprocessor.strip_diff_state(data)
     end
 
-    private
+    def convert(data, format)
+      Tempfile.create(['topolint', ".#{format}"]) do |out|
+        out.close
+        result = run(data, ['-f', format, '-o', out.path])
+        next result unless result.valid?
+
+        text = File.read(out.path, encoding: Encoding::UTF_8)
+        Result.new(output: text.empty? ? EMPTY_XML : text)
+      end
+    rescue SystemCallError => e
+      raise ExecutionError, "cannot convert data: #{e.message}"
+    end
 
     # yanglint searches the directory of an additional module for imports and submodules,
     # so that a file there could replace a bundled schema without any warning
@@ -78,11 +107,11 @@ module Topolint
       Result.new([Message.new(severity: 'error', path: '/', message: message)])
     end
 
-    def run(data)
+    def run(data, options = [])
       Tempfile.create(['topolint', '.json'], encoding: Encoding::UTF_8) do |file|
         file.write(JSON.generate(data))
         file.close
-        stderr, status = execute(command(file.path))
+        stderr, status = execute(command(file.path, options))
         # do not depend on the locale
         parse(stderr.force_encoding(Encoding::UTF_8).scrub, status)
       end
@@ -128,9 +157,9 @@ module Topolint
       readers.each { |t| t.join(1) || t.kill.join }
     end
 
-    def command(path)
+    def command(path, options)
       search_dirs = [YANG_DIR, *@extra_modules.map { |f| File.dirname(f) }].uniq
-      [@yanglint, *search_dirs.flat_map { |d| ['-p', d] }, '-t', 'data',
+      [@yanglint, *search_dirs.flat_map { |d| ['-p', d] }, '-t', 'data', *options,
        *MODULES.map { |m| File.join(YANG_DIR, m) }, *@extra_modules, path]
     end
 

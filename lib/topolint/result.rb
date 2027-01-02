@@ -9,9 +9,12 @@ module Topolint
     CHECKUP = 'yang schema check'
 
     attr_reader :messages
+    # @return [String, nil] converted data (only by a conversion of valid data)
+    attr_reader :output
 
-    def initialize(messages = [])
+    def initialize(messages = [], output: nil)
       @messages = messages
+      @output = output
     end
 
     def valid?

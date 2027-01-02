@@ -6,6 +6,7 @@ gemspec
 
 group :development, :test do
   gem 'rake'
+  gem 'rexml' # to read XML output in specs
   gem 'rspec', '~> 3.13'
   gem 'rubocop', '~> 1.80'
   gem 'rubocop-rake', '~> 0.7'

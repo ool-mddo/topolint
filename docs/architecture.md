@@ -52,7 +52,7 @@ netomox は読み込み時に未知のキーを捨て、欠けた値を既定値
 
 | 要素 | ファイル | 役割 |
 |---|---|---|
-| `Topolint::Validator` | `validator.rb` | 入力の前処理、`yanglint` の実行、出力の解析 |
+| `Topolint::Validator` | `validator.rb` | 入力の前処理、`yanglint` の実行、出力の解析、XML への変換 |
 | `Topolint::Preprocessor` | `preprocessor.rb` | 対象ネットワークの抽出、`_diff_state_` の除去 |
 | `Topolint::Result` / `Message` | `result.rb` | 検証結果 |
 | `Topolint::CLI` | `cli.rb` | 引数の解釈、ファイルの読み込み、出力と終了コード |
@@ -64,6 +64,9 @@ validator = Topolint::Validator.new(extra_modules: [], timeout: 60)
 result = validator.validate(data, networks: ['layer3']) # data は JSON.parse した Hash
 result.valid? # => true / false
 result.to_h   # => { checkup: 'yang schema check', messages: [{ severity:, path:, message: }] }
+
+converted = validator.to_xml(data, networks: [])
+converted.output # => XML の文字列 (違反があれば nil で、messages に内容が入る)
 ```
 
 `to_h` の形は netomox の `CheckResult` に合わせている。
@@ -75,6 +78,8 @@ result.to_h   # => { checkup: 'yang schema check', messages: [{ severity:, path:
 3. すべての階層の `_diff_state_` を取り除く。入力の Hash は変更しない。
 4. 一時ファイルに書き出し、`yanglint -t data` を実行する。
 5. 成功ならエラーなし。失敗なら stderr をログ単位(複数行あり)に分け、severity、メッセージ、パスを取り出して重複を除く。
+
+`to_xml` は、1〜3 の前処理をした上で `yanglint -f xml -o <一時ファイル>` を実行する (RFC 7950 のエンコーディング)。`_diff_state_` と空の一覧は出力されない。`ordered-by user` のないリストと leaf-list は並び順が変わることがある。順序に意味がある `import-policy` などには `ordered-by user` を付ける。`actions` などの `config false` のリストは指定できないので、順序が保たれることをテスト (`spec/converter_spec.rb`) で確認する。
 
 ### 3.3 「違反」と「検査できない」の区別
 

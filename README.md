@@ -54,6 +54,8 @@ exe/topolint --yang my-extension.yang --format json topology.json
 
 `_diff_state_` は検証前に取り除く。netomox で読み込んで再出力する前の JSON を渡すこと。
 
+ライブラリの `Topolint::Validator#to_xml` で、検証したデータを XML に変換できる ([構成と設計](docs/architecture.md) の 3 章)。
+
 手元に `yanglint` がない場合は、Docker で実行できる。
 
 ```bash
