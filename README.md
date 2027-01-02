@@ -42,6 +42,7 @@ bundle exec topolint topology.json
 exe/topolint topology.json
 exe/topolint -n layer1 -n layer2 -n layer3 topology.json    # 指定したネットワークだけを検証
 exe/topolint --yang my-extension.yang --format json topology.json
+exe/topolint --to-xml topology.json > topology.xml          # XML に変換
 ```
 
 終了コード: `0` 問題なし / `1` スキーマ違反 / `2` 検証できない(ファイルやスキーマの誤り、yanglint が60秒以内に終わらないなど)。
@@ -54,7 +55,18 @@ exe/topolint --yang my-extension.yang --format json topology.json
 
 `_diff_state_` は検証前に取り除く。netomox で読み込んで再出力する前の JSON を渡すこと。
 
-ライブラリの `Topolint::Validator#to_xml` で、検証したデータを XML に変換できる ([構成と設計](docs/architecture.md) の 3 章)。
+| オプション | 内容 |
+|---|---|
+| `-n`, `--network NAME` | 指定したネットワークだけを対象にする (複数指定可) |
+| `-y`, `--yang FILE` | 追加の YANG モジュール (複数指定可) |
+| `-f`, `--format FORMAT` | 検査結果の形式。`text` (既定) または `json` |
+| `-x`, `--to-xml` | 検査して、違反がなければ XML (RFC 7950 のエンコーディング) を出力する |
+
+### XML への変換
+
+`--to-xml` はファイルを 1 つだけ指定する。標準出力には XML だけを出すので、ファイルにリダイレクトできる。違反があれば XML は出力せず、検査結果を標準エラーに出して終了コード `1` になる。`_diff_state_` と空の一覧は XML に含まれない。順序に意味がない一覧は、JSON と並び順が変わることがある。
+
+ライブラリでは `Topolint::Validator#to_xml` で変換できる ([構成と設計](docs/architecture.md) の 3 章)。
 
 手元に `yanglint` がない場合は、Docker で実行できる。
 
