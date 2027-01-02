@@ -46,6 +46,42 @@ RSpec.describe Topolint::CLI do
     end
   end
 
+  context 'with --to-xml' do
+    let(:data) do
+      '{"ietf-network:networks": {"network": [{"network-id": "a"}, {"network-id": "b"}]}}'
+    end
+
+    it 'writes only XML of the file into the standard output' do
+      expect(run(data, '--to-xml')).to eq(0)
+      expect(out.string).to start_with('<networks ').and include('<network-id>a</network-id>')
+      expect(err.string).to be_empty
+    end
+
+    it 'converts only the specified networks' do
+      expect(run(data, '-x', '-n', 'b')).to eq(0)
+      expect(out.string).to include('<network-id>b</network-id>')
+      expect(out.string).not_to include('<network-id>a</network-id>')
+    end
+
+    it 'exits with 1 and writes messages into the standard error for invalid data' do
+      expect(run('{"ietf-network:networks": {"x": 1}}', '--to-xml', '-f', 'json')).to eq(1)
+      expect(out.string).to be_empty
+      expect(JSON.parse(err.string).values.first['messages']).not_to be_empty
+    end
+
+    it 'exits with 2 if the file cannot be converted' do
+      expect(run('not json', '--to-xml')).to eq(2)
+      expect(run(data, '--to-xml', '-n', 'unknown')).to eq(2)
+      expect(described_class.new(out: out, err: err).run(['--to-xml', '/nonexistent.json'])).to eq(2)
+      expect(out.string).to be_empty
+    end
+
+    it 'takes only one file' do
+      expect(described_class.new(out: out, err: err).run(['--to-xml', 'a.json', 'b.json'])).to eq(2)
+      expect(err.string).to include('only one file')
+    end
+  end
+
   it 'exits with 2 if the file cannot be checked' do
     expect(run('not json')).to eq(2)
     expect(run('{"ietf-network:networks": {}}', '--unknown')).to eq(2)

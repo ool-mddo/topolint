@@ -9,6 +9,7 @@ submodule mddo-topology-bgp-proc {
   description
     "BGP process attributes, in the format which netomox writes. \"\" and -1 are netomox default values.";
 
+  revision 2027-01-02;
   revision 2027-01-01;
   revision 2026-12-31;
 
@@ -217,8 +218,9 @@ submodule mddo-topology-bgp-proc {
       leaf route-reflector-client { type boolean; }
       leaf cluster-id { type bgp-address; }
       leaf peer-group { type string; }
-      leaf-list import-policy { type string; }
-      leaf-list export-policy { type string; }
+      // NOTE: policies are applied in this order
+      leaf-list import-policy { type string; ordered-by user; }
+      leaf-list export-policy { type string; ordered-by user; }
       container timer {
         leaf connect-retry { type uint32; }
         leaf hold-time { type uint32; }
