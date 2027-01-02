@@ -2,7 +2,7 @@
 
 [ool-mddo](https://github.com/ool-mddo) のトポロジデータ(RFC 8345 を拡張した JSON)を、YANG スキーマで検証するツール。
 
-**状態: 開発中(gem は 0.1.1 を公開)。layer1、layer2、layer3(`firewall` / `fhrp` を含む)、OSPF area、BGP proc、BGP AS と `networks-attributes` を検証できる。**
+**状態: 開発中(gem は 0.3.0 を公開)。layer1、layer2、layer3(`firewall` / `fhrp` を含む)、OSPF area、BGP proc、BGP AS と `networks-attributes` を検証できる。**
 
 ## このリポジトリが持つもの
 
@@ -22,7 +22,7 @@ GitHub Packages(`ool-mddo`)で配布する。public の gem でも、取得に�
 ```ruby
 # Gemfile
 source 'https://rubygems.pkg.github.com/ool-mddo' do
-  gem 'topolint', '0.1.1'
+  gem 'topolint', '0.3.0'
 end
 ```
 
